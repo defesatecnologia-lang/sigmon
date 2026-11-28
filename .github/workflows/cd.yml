@@ -20,7 +20,7 @@ jobs:
     name: Create release and publish image
     runs-on: ubuntu-latest
     if: >
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push' &&
@@ -41,42 +41,81 @@ jobs:
           username: ${{ secrets.GHCR_USERNAME || github.actor }}
           password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
 
-      - name: Create release tag from VERSION
+      - name: Create next patch release tag
         id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION="$(tr -d '[:space:]' < VERSION)"
-          if [[ ! "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::VERSION must contain a semantic version such as v1.2.3; got '$VERSION'."
+          VERSION_PATTERN='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          RELEASE_SHA="$(git rev-parse HEAD)"
+          PUBLISH=''
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3 4 5; do
+            git fetch origin --tags
+
+            VERSION="$(git tag --list 'v*' --points-at "$RELEASE_SHA" --sort=-version:refname \
+              | awk '$0 ~ /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ { print; exit }')"
+
+            if [[ -n "$VERSION" ]]; then
+              echo "Reusing release tag ${VERSION} for ${RELEASE_SHA}."
+              if gh release view "$VERSION" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+                echo "Release ${VERSION} already exists; skipping publication."
+                PUBLISH=false
+              else
+                echo "Release ${VERSION} is missing; completing publication."
+                PUBLISH=true
+              fi
+              break
+            fi
+
+            LATEST_TAG="$(git tag --list 'v*' --sort=-version:refname \
+              | awk '$0 ~ /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/ { print; exit }')"
+
+            if [[ -n "$LATEST_TAG" ]]; then
+              VERSION_NUMBER="${LATEST_TAG#v}"
+              IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION_NUMBER"
+              VERSION="v${MAJOR}.${MINOR}.$((PATCH + 1))"
+            else
+              VERSION="$(tr -d '[:space:]' < VERSION)"
+              if [[ ! "$VERSION" =~ $VERSION_PATTERN ]]; then
+                echo "::error::VERSION must contain a semantic version such as v1.2.3; got '$VERSION'."
+                exit 1
+              fi
+            fi
+
+            if git show-ref --verify --quiet "refs/tags/${VERSION}"; then
+              echo "Tag ${VERSION} already exists; fetching the latest tags before retrying."
+              continue
+            fi
+
+            git tag -a "$VERSION" "$RELEASE_SHA" -m "Release ${VERSION}"
+            if git push origin "refs/tags/${VERSION}"; then
+              echo "Created release tag ${VERSION} at ${RELEASE_SHA}."
+              PUBLISH=true
+              break
+            fi
+
+            git tag -d "$VERSION"
+            if [[ "$attempt" -eq 5 ]]; then
+              echo "::error::Could not publish tag ${VERSION} after ${attempt} attempts."
+              exit 1
+            fi
+            echo "Tag push failed; retrying after refreshing remote tags (attempt ${attempt}/5)."
+            sleep "$attempt"
+          done
+
+          if [[ -z "$VERSION" || -z "$PUBLISH" ]]; then
+            echo "::error::Could not determine or publish a release version."
             exit 1
           fi
-
           VERSION_NUMBER="${VERSION#v}"
           IFS='.' read -r MAJOR MINOR _ <<< "$VERSION_NUMBER"
-
-          if git show-ref --verify --quiet "refs/tags/${VERSION}"; then
-            RELEASE_SHA="$(git rev-parse "${VERSION}^{commit}")"
-            if gh release view "$VERSION" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-              echo "Release ${VERSION} already exists; skipping."
-              echo "publish=false" >> "$GITHUB_OUTPUT"
-            else
-              echo "Release ${VERSION} is missing; publishing it from its existing tag."
-              git checkout "$VERSION"
-              echo "publish=true" >> "$GITHUB_OUTPUT"
-            fi
-          else
-            RELEASE_SHA="$(git rev-parse HEAD)"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "$VERSION" "$RELEASE_SHA" -m "Release ${VERSION}"
-            git push origin "refs/tags/${VERSION}"
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
-
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "publish=${PUBLISH}" >> "$GITHUB_OUTPUT"
           echo "semver_minor=${MAJOR}.${MINOR}" >> "$GITHUB_OUTPUT"
-          echo "release_sha=${RELEASE_SHA:-$(git rev-parse "${VERSION}^{commit}")}" >> "$GITHUB_OUTPUT"
+          echo "release_sha=${RELEASE_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Build and push Docker image
         if: steps.release.outputs.publish == 'true'
@@ -103,7 +142,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ steps.release.outputs.version }}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --generate-notes \
-            --verify-tag
+          VERSION="${{ steps.release.outputs.version }}"
+          if gh release view "$VERSION" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Release ${VERSION} already exists."
+          else
+            gh release create "$VERSION" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --generate-notes \
+              --verify-tag
+          fi

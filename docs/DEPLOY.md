@@ -2,9 +2,9 @@
 
 ## Fluxo
 
-1. Depois que o CI da branch `main` termina com sucesso, o CD lê `VERSION`, cria a tag `vX.Y.Z`, publica o GitHub Release e envia as imagens versionada, `major.minor`, `latest` e SHA ao GHCR.
-2. Se a tag/release da versão já existir, o workflow não a recria nem republica.
-3. Para cada nova release, incremente `VERSION` (formato `vX.Y.Z`) antes de mesclar as mudanças em `main`.
+1. Quando o CI de `fix/dev-development` passa em todos os checks bloqueantes, ele abre uma PR para `main` (ou mantém a PR existente atualizada).
+2. Após o merge e o CI verde em `main`, o CD incrementa o patch da última tag semver (`vX.Y.Z` → `vX.Y.(Z+1)`), cria a tag imutável no commit mesclado, publica o GitHub Release e envia as imagens versionada, `major.minor`, `latest` e SHA ao GHCR.
+3. Se a execução do CD for repetida para o mesmo commit, ela reutiliza a tag existente; não move nem sobrescreve tags já publicadas.
 
 > O CD publica a imagem, mas não conecta ao servidor. O deploy é executado localmente no servidor pelo script abaixo.
 >
@@ -253,7 +253,7 @@ curl -k -o /dev/null -w '%{http_code}\n' https://localhost:8000/manifest.json
 
 ### Tag automática (rodapé)
 
-A versão exibida no rodapé vem da variável `APP_RELEASE_TAG` embutida na imagem pelo CD. O arquivo `VERSION` é a fonte da versão e a tag correspondente é criada automaticamente quando `main` é atualizada. A configuração do servidor não sobrescreve essa versão, para que o rodapé identifique o release realmente implantado.
+A versão exibida no rodapé vem da variável `APP_VERSION` embutida na imagem pelo CD. A tag semver publicada é a fonte do próximo número de patch; `VERSION` é fallback do rodapé em ambientes sem `APP_VERSION` e serve de base ao CD somente se ainda não houver tags semver. A configuração do servidor não sobrescreve a versão, para que o rodapé identifique o release realmente implantado.
 
 Para atualizações pelo servidor, configure `.env` assim:
 
