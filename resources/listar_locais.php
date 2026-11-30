@@ -6,16 +6,35 @@ requererAcesso('supervisor');
 
 $locaisService = new LocaisService();
 
-// Carrega filtros
+// Os filtros ficam salvos na sessao e so mudam quando o usuario altera
+// algum campo ou clica em "Limpar filtros" (ex.: ao voltar da edicao/cadastro).
+$chaveFiltros = 'filtros_listar_locais';
+$_SESSION[$chaveFiltros] ??= [];
+
+if (isset($_GET['limpar'])) {
+    unset($_SESSION[$chaveFiltros]);
+    header('Location: index.php?page=listar_locais');
+    exit;
+}
+
+foreach (['nome', 'regiao_id', 'tipo_local_id', 'tem_alarme', 'camera'] as $campoFiltro) {
+    if (array_key_exists($campoFiltro, $_GET)) {
+        $_SESSION[$chaveFiltros][$campoFiltro] = $_GET[$campoFiltro];
+    }
+}
+
+$valorFiltro = static function ($valor): string {
+    return is_scalar($valor) ? (string)$valor : '';
+};
+
+$filtrosSalvos = $_SESSION[$chaveFiltros];
 $filters = [
-    'nome' => trim((string) filter_input(INPUT_GET, 'nome')),
-    'regiao_id' => filter_input(INPUT_GET, 'regiao_id', FILTER_VALIDATE_INT) ?? '',
-    'tipo_local_id' => filter_input(INPUT_GET, 'tipo_local_id', FILTER_VALIDATE_INT) ?? '',
-    'tem_alarme' => filter_input(INPUT_GET, 'tem_alarme', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? '',
-    'camera' => filter_input(INPUT_GET, 'camera', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? '',
+    'nome' => trim((string) filter_var($valorFiltro($filtrosSalvos['nome'] ?? ''), FILTER_SANITIZE_FULL_SPECIAL_CHARS)),
+    'regiao_id' => filter_var($valorFiltro($filtrosSalvos['regiao_id'] ?? ''), FILTER_VALIDATE_INT) ?: '',
+    'tipo_local_id' => filter_var($valorFiltro($filtrosSalvos['tipo_local_id'] ?? ''), FILTER_VALIDATE_INT) ?: '',
+    'tem_alarme' => in_array($filtrosSalvos['tem_alarme'] ?? '', ['sim', 'nao'], true) ? $filtrosSalvos['tem_alarme'] : '',
+    'camera' => in_array($filtrosSalvos['camera'] ?? '', ['sim', 'nao'], true) ? $filtrosSalvos['camera'] : '',
 ];
-$filters['tem_alarme'] = in_array($filters['tem_alarme'], ['sim', 'nao'], true) ? $filters['tem_alarme'] : '';
-$filters['camera'] = in_array($filters['camera'], ['sim', 'nao'], true) ? $filters['camera'] : '';
 $usuarioSecretariaId = getUsuarioSecretariaId();
 $nivel = resolveUserAccessLevel($_SESSION['usuario'] ?? null);
 if ($nivel !== 'admin' && $usuarioSecretariaId !== null) {
@@ -103,7 +122,7 @@ $locais = $locaisService->search($filters, $pageNum, $perPage);
                     <button type="submit" class="btn btn-primary btn-sm flex-fill" title="Filtrar">
                         <i class="fas fa-search"></i>
                     </button>
-                    <a href="?page=listar_locais" class="btn btn-outline-secondary btn-sm flex-fill" title="Limpar filtros">
+                    <a href="?page=listar_locais&limpar=1" class="btn btn-outline-secondary btn-sm flex-fill" title="Limpar filtros">
                         <i class="fas fa-times"></i>
                     </a>
                 </div>
