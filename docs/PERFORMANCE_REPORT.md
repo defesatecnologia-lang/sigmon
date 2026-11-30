@@ -68,7 +68,7 @@ Performance geral **boa por construção**: todos os endpoints de listagem são 
 - Sessão única: `user_sessions` com PK por usuário — escrita pontual por login.
 
 ### I/O / Network
-- Geocode/CEP: `api_geocode.php`/`api_cep_lookup.php` têm cache (`geocode_cache`, storage/cep_cache) + timeouts.
+- Geocode/CEP: `api_geocode.php`/`api_cep_lookup.php` têm cache (`geocode_cache`, storage/cep_cache) + timeouts. Geocode otimizado em 2026-11-30: provedores em paralelo, cache normalizado com resultado negativo e limpeza periódica — ver `docs/GEOCODE_LATENCY_FIX.md`.
 - Upload: 10MB com leitura para buffer — aceitável.
 
 ### Monitoramento
@@ -81,6 +81,10 @@ Performance geral **boa por construção**: todos os endpoints de listagem são 
 | F-201 | Dashboard: query global + cache por secretaria | Média | Confirmado | Escopo por secretaria + alinhar chave de cache |
 | F-202 | Escrita não invalida cache de listagem | Baixa | Confirmado | Padronizar invalidação (como em manutenção) |
 | — | Medições empíricas (EXPLAIN, tempo) | — | Bloqueado | Sem MySQL/APCu local; requer runtime com dados de produção |
+
+## Atualização — Geolocalização (2026-11-30)
+
+A busca de coordenadas foi otimizada: consulta paralela a Nominatim/Photon, timeouts reduzidos (3s conexão / 10s total por provedor; 15s no cliente), cache com chave normalizada e resultado negativo por 1 hora, e limpeza de registros antigos sem depender de APCu. O formulário de câmeras deixou de usar overlay global durante a busca. Detalhes, evidências e pendências em `docs/GEOCODE_LATENCY_FIX.md`.
 
 ## Conclusão
 

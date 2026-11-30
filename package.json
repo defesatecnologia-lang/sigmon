@@ -35,7 +35,7 @@
     "sass": "^1.108.2",
     "sass-embedded": "^1.108.2",
     "typescript": "^5.8.3",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vite-plugin-compression": "^0.5.1",
     "vitest": "^4.1.12"
   },
@@ -43,7 +43,7 @@
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.9",
-    "chart.js": "^4.6.1",
+    "chart.js": "^4.6.2",
     "js-yaml": "^5.5.0"
   },
   "allowScripts": {
