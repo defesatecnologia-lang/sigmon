@@ -487,14 +487,14 @@ export class CadastroCamera {
         const params = new URLSearchParams({ q: query });
         const requestUrl = `${window.APP_API_BASE}api_geocode&${params.toString()}`;
 
-        this.showLoading(true);
+        this.setGeoLoading(true);
         try {
             const response = await fetchWithTimeout(requestUrl, {
                 credentials: 'same-origin',
                 headers: {
                     'Accept': 'application/json'
                 }
-            });
+            }, 15000);
 
             if (response.status === 401 || response.status === 403) {
                 window.showToast("Sessão expirada ou acesso negado. Faça login novamente.", "danger");
@@ -539,7 +539,7 @@ export class CadastroCamera {
             console.error("Erro ao buscar coordenadas:", error);
             window.showToast("Erro ao buscar coordenadas automaticas.", "danger");
         } finally {
-            this.showLoading(false);
+            this.setGeoLoading(false);
         }
     }
 
@@ -854,6 +854,17 @@ export class CadastroCamera {
         }
 
         this.handleTipoChange();
+    }
+
+    // A geocodificacao e apenas uma consulta auxiliar: mantem o formulario
+    // utilizavel e mostra o progresso somente no botao, sem overlay global.
+    private setGeoLoading(show: boolean): void {
+        const btn = this.btnBuscarCoordenadas as HTMLButtonElement | null;
+        if (!btn) return;
+        btn.disabled = show;
+        btn.innerHTML = show
+            ? '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>'
+            : 'Buscar';
     }
 
     showLoading(show: boolean): void {
