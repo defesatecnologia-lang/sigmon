@@ -64,17 +64,20 @@ export function initBuscarCep(cepInput: HTMLInputElement, apiBase: string): void
     }
   }
 
-  function buscarCep(): void {
+  function buscarCep(validar = false): void {
     cancelScheduled();
 
     const cep = cepInput.value.replace(/\D/g, '');
     if (cep.length !== 8) {
-      if (typeof window.showToast === 'function') window.showToast('Informe um CEP valido com 8 digitos.', 'warning');
-      cepInput.focus();
+      // Apenas o clique no botao avisa: um blur com campo vazio/incompleto
+      // nao deve exibir toast nem roubar o foco de outro campo.
+      if (validar && typeof window.showToast === 'function') {
+        window.showToast('Informe um CEP valido com 8 digitos.', 'warning');
+      }
       return;
     }
 
-    // blur e clique no botao costumam acontecer no mesmo interacao.
+    // blur e clique no botao costumam acontecer na mesma interacao.
     if (cep === lastLookup) return;
     lastLookup = cep;
 
@@ -125,26 +128,37 @@ export function initBuscarCep(cepInput: HTMLInputElement, apiBase: string): void
       });
   }
 
-  function agendarBuscaNoBlur(): void {
+  function agendarBusca(): void {
     cancelScheduled();
     pendingTimer = setTimeout(() => {
       pendingTimer = null;
-      buscarCep();
+      // Confere novamente: se o usuario saiu do campo, nao busca mais.
+      if (document.activeElement === cepInput) buscarCep();
     }, CEP_DEBOUNCE_MS);
   }
 
   document.getElementById('btnBuscarCep')?.addEventListener('click', () => {
     cancelScheduled();
-    buscarCep();
+    buscarCep(true);
   });
 
   cepInput.addEventListener('input', () => {
     lastLookup = '';
     cancelScheduled();
     cancelInFlight();
+
+    // Busca automatica somente enquanto o campo CEP esta selecionado e
+    // contem um CEP completo. Nunca no blur: isso roubava o foco de quem
+    // estava copiando/colando em outro campo (ex.: nome do local).
+    if (document.activeElement === cepInput && cepInput.value.replace(/\D/g, '').length === 8) {
+      agendarBusca();
+    }
   });
 
-  cepInput.addEventListener('blur', agendarBuscaNoBlur);
+  cepInput.addEventListener('blur', () => {
+    // Saiu do campo: cancela a busca pendente e nao mexe no foco.
+    cancelScheduled();
+  });
 
   // Clicar em "Geo" nao deve disparar uma consulta de CEP em paralelo.
   document.getElementById('btnBuscarCoordenadas')?.addEventListener('click', () => {
