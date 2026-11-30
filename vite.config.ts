@@ -43,6 +43,7 @@ export default defineConfig({
         'relatorios-alarmes': './assets/js/entries/relatorios-alarmes.ts',
         'auditoria-cameras': './assets/js/entries/auditoria-cameras.ts',
         'auditoria-alarmes': './assets/js/entries/auditoria-alarmes.ts',
+        'auditoria-painel': './assets/js/entries/auditoria-painel.ts',
         'cadastro-alarmes': './assets/js/entries/cadastro-alarmes.ts',
         'editar-alarmes': './assets/js/entries/editar-alarmes.ts',
         'cadastro-locais': './assets/js/entries/cadastro-locais.ts',

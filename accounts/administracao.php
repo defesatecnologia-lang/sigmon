@@ -191,18 +191,22 @@ if (empty($cached)) {
                                 </div>
                             </div>
                         </div>
+                        <?php if ($isAdmin): ?>
                         <div class="col-md-4 mb-3">
                             <div class="card h-100 border-dark">
                                 <div class="card-body text-center">
                                     <i class="fas fa-file-alt fa-3x text-dark mb-3"></i>
                                     <h5>Auditoria</h5>
-                                    <p>Acompanhar alterações no sistema</p>
+                                    <p>Acompanhar alterações no painel e nos equipamentos</p>
                                     <div class="d-flex gap-2 justify-content-center flex-wrap">
-                                        <a href="?page=auditoria_cameras" class="btn btn-dark">Auditoria</a>
+                                        <a href="?page=auditoria_painel" class="btn btn-dark">Painel</a>
+                                        <a href="?page=auditoria_cameras" class="btn btn-outline-dark">Câmeras</a>
+                                        <a href="?page=auditoria_alarmes" class="btn btn-outline-dark">Alarmes</a>
                                     </div>
                                 </div>
                             </div>
                         </div>
+                        <?php endif; ?>
                         <div class="col-md-4 mb-3">
                             <div class="card h-100 border-primary">
                                 <div class="card-body text-center">

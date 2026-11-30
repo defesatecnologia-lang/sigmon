@@ -96,6 +96,7 @@
                         <?php if ($_SESSION['usuario']->nivel_acesso === 'admin') : ?>
                         <li><a class="dropdown-item" href="?page=cadastroUsuario"><i class="fas fa-user-plus me-2"></i>Cadastro de Usuarios</a></li>
                         <li><a class="dropdown-item" href="?page=listarUsuario"><i class="fas fa-users me-2"></i>Listar Usuarios</a></li>
+                        <li><a class="dropdown-item" href="?page=auditoria_painel"><i class="fas fa-clipboard-list me-2"></i>Auditoria do Painel</a></li>
                         <?php endif; ?>
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item" href="?page=listar_locais"><i class="fas fa-map-marker-alt me-2"></i>Listar Locais</a></li>

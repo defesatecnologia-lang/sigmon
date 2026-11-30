@@ -156,3 +156,16 @@
 | Vulnerabilidades composer | 1 (HIGH, dev only) |
 | Endpoints API v2 | 34 |
 | Commits | 120 |
+
+---
+
+## Addendum — Auditoria do painel (2026-11-30)
+
+As tabelas lookup editáveis no painel (`regioes`, `tipos_locais`,
+`tipos_equipamento`, `tipos_secretaria`, `marcas`, `status`) passaram a ter
+triggers de auditoria. A consulta consolidada está em
+`?page=auditoria_painel` (`api/v2/api_auditoria_painel.php`), com acesso
+`admin`, cobrindo também `secretarias`, `usuarios` e `locais`. Câmeras e alarmes
+seguem em suas telas dedicadas.
+
+Detalhes: `docs/AUDITORIA_PAINEL.md`.

@@ -328,6 +328,7 @@ Todos os endpoints usam `index.php?page=api/` como base. Formato de resposta pad
 ### Auditoria
 - `api/api_auditoria_cameras` — GET Auditoria de câmeras (paginado)
 - `api/api_auditoria_alarmes` — GET Auditoria de alarmes (paginado)
+- `api/api_auditoria_painel` — GET Auditoria do painel: usuários, locais, secretarias e tabelas lookup (paginado)
 
 ### Notificações
 - `api/api_notificacoes` — GET Notificações do usuário
