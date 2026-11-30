@@ -138,4 +138,18 @@ class RateLimiterTest extends TestCase
         $this->assertArrayHasKey('X-RateLimit-Reset', $headers);
         $this->assertArrayHasKey('Retry-After', $headers);
     }
+
+    public function testGeocodeUserKeyUsesGeocodeConfig(): void
+    {
+        $limiter = $this->createLimiter('token_bucket', [
+            '/^geocode:/' => [5, 60],
+            '/^GET:/' => [120, 60],
+        ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertTrue($limiter->consume('geocode:u:123', 120, 60));
+        }
+        $this->assertFalse($limiter->consume('geocode:u:123', 120, 60));
+        $this->assertTrue($limiter->consume('geocode:ip:10.0.0.1', 120, 60));
+    }
 }

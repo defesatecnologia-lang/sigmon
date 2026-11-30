@@ -59,6 +59,28 @@ function requiredAccessForApiEndpoint(string $endpoint): string
     return 'user';
 }
 
+/**
+ * Identidade usada na chave de rate limit.
+ *
+ * Geocode e um endpoint publico, mas costuma ser chamado por usuarios logados
+ * em redes com NAT compartilhado. Nesses casos, limitar por IP punia todos os
+ * usuarios da mesma rede. Quando ha usuario na sessao, a cota e individual;
+ * caso contrario, mantem o fallback por IP.
+ */
+function rateLimitIdentityForEndpoint(string $endpoint, string $clientIp): string
+{
+    $userScopedEndpoints = ['geocode'];
+
+    if (in_array($endpoint, $userScopedEndpoints, true)
+        && isset($_SESSION['usuario'])
+        && isset($_SESSION['usuario']->id)
+    ) {
+        return 'u:' . (int)$_SESSION['usuario']->id;
+    }
+
+    return 'ip:' . $clientIp;
+}
+
 function requireApiAccessForEndpoint(string $endpoint): void
 {
     // session_start() e configureSessionSecurity() são tratados por inc/security.php
@@ -151,7 +173,7 @@ function executeApiRequest(?string $endpointOverride = null): void
     if ($_SERVER['REQUEST_METHOD'] !== 'OPTIONS') {
         $clientIp = resolveClientIp();
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-        $rateLimitKey = "{$endpoint}:{$clientIp}";
+        $rateLimitKey = $endpoint . ':' . rateLimitIdentityForEndpoint($endpoint, $clientIp);
 
         if (!$rateLimiter->consume($rateLimitKey)) {
             ApiResponse::rateLimited($rateLimiter->getRetryAfter($rateLimitKey));

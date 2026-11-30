@@ -28,6 +28,19 @@ if (!defined('ENVIRONMENT')) {
     define('ENVIRONMENT', appEnv('SIGMON_ENV', 'development'));
 }
 
+// Identificador enviado as APIs externas (Nominatim/Photon/ViaCEP).
+// A politica do Nominatim exige um User-Agent que identifique a aplicacao e
+// forme de contato. O valor pode ser sobrescrito por SIGMON_GEOCODE_USER_AGENT
+// ou apenas complementado com SIGMON_GEOCODE_CONTACT.
+if (!defined('EXTERNAL_HTTP_USER_AGENT')) {
+    $userAgent = appEnv('SIGMON_GEOCODE_USER_AGENT');
+    if ($userAgent === null || $userAgent === '') {
+        $contact = appEnv('SIGMON_GEOCODE_CONTACT', 'https://github.com/defesatecnologia-lang/sigmon');
+        $userAgent = 'sigmon/1.0 (' . $contact . ')';
+    }
+    define('EXTERNAL_HTTP_USER_AGENT', str_replace(["\r", "\n"], ' ', $userAgent));
+}
+
 function isHttpsRequest(): bool
 {
     $force = appEnv('SIGMON_FORCE_HTTPS_SESSION');

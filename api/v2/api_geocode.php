@@ -63,7 +63,7 @@ try {
             CURLOPT_TIMEOUT => GEOCODE_HTTP_TIMEOUT,
             CURLOPT_CONNECTTIMEOUT => GEOCODE_CONNECT_TIMEOUT,
             CURLOPT_HTTPHEADER => ['Accept: application/json'],
-            CURLOPT_USERAGENT => 'sigmon/1.0',
+            CURLOPT_USERAGENT => defined('EXTERNAL_HTTP_USER_AGENT') ? EXTERNAL_HTTP_USER_AGENT : 'sigmon/1.0',
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
         ]);
@@ -93,7 +93,7 @@ try {
             'http' => [
                 'method' => 'GET',
                 'timeout' => GEOCODE_HTTP_TIMEOUT,
-                'header' => "Accept: application/json\r\nUser-Agent: sigmon/1.0\r\n"
+                'header' => "Accept: application/json\r\nUser-Agent: " . (defined('EXTERNAL_HTTP_USER_AGENT') ? EXTERNAL_HTTP_USER_AGENT : 'sigmon/1.0') . "\r\n"
             ]
         ]);
         $raw = file_get_contents($url, false, $context);

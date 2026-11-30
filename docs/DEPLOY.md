@@ -133,6 +133,11 @@ SENTRY_DSN=
 
 # IPs de proxy confiáveis (vazio = nenhum)
 PROXY_TRUSTED_IPS=
+
+# Identificação enviada a Nominatim/Photon/ViaCEP (contato recomendado)
+SIGMON_GEOCODE_CONTACT=https://github.com/defesatecnologia-lang/sigmon
+# Opcional: sobrescreve o User-Agent inteiro
+SIGMON_GEOCODE_USER_AGENT=
 ```
 
 ## Instalação inicial (primeira vez)
