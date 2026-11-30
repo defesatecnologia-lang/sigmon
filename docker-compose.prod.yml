@@ -88,6 +88,9 @@ services:
       SIGMON_HTTP_ONLY: ${SIGMON_HTTP_ONLY:-0}
       # Usado pelo entrypoint do Nginx no redirect HTTP -> HTTPS (porta publica).
       APP_HTTPS_PORT: ${APP_HTTPS_PORT:-443}
+      # Identificacao enviada as APIs externas (Nominatim/Photon/ViaCEP).
+      SIGMON_GEOCODE_CONTACT: ${SIGMON_GEOCODE_CONTACT:-https://github.com/defesatecnologia-lang/sigmon}
+      SIGMON_GEOCODE_USER_AGENT: ${SIGMON_GEOCODE_USER_AGENT:-}
       DB_HOST: db
       DB_PORT: 3306
       DB_NAME: ${DB_NAME:-cftv_gml}

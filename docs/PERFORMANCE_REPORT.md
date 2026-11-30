@@ -84,7 +84,7 @@ Performance geral **boa por construção**: todos os endpoints de listagem são 
 
 ## Atualização — Geolocalização (2026-11-30)
 
-A busca de coordenadas foi otimizada: consulta paralela a Nominatim/Photon, timeouts reduzidos (3s conexão / 10s total por provedor; 15s no cliente), cache com chave normalizada e resultado negativo por 1 hora, e limpeza de registros antigos sem depender de APCu. O formulário de câmeras deixou de usar overlay global durante a busca. Detalhes, evidências e pendências em `docs/GEOCODE_LATENCY_FIX.md`.
+A busca de coordenadas foi otimizada: consulta paralela a Nominatim/Photon, timeouts reduzidos (3s conexão / 10s total por provedor; 15s no cliente), cache com chave normalizada e resultado negativo por 1 hora, e limpeza de registros antigos sem depender de APCu. O formulário de câmeras deixou de usar overlay global durante a busca. Complementarmente, o rate limit de geocode passou a ser por usuário (com fallback por IP), o CEP ganhou debounce/cancelamento e as APIs externas passaram a enviar User-Agent configurável com contato. Detalhes e evidências em `docs/GEOCODE_LATENCY_FIX.md`.
 
 ## Conclusão
 

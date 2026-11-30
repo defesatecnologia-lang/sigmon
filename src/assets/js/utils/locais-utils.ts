@@ -45,7 +45,28 @@ export function initCepInput(): HTMLInputElement | null {
 }
 
 export function initBuscarCep(cepInput: HTMLInputElement, apiBase: string): void {
+  const CEP_DEBOUNCE_MS = 400;
+  let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastLookup = '';
+  let activeController: AbortController | null = null;
+
+  function cancelScheduled(): void {
+    if (pendingTimer !== null) {
+      clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+  }
+
+  function cancelInFlight(): void {
+    if (activeController) {
+      activeController.abort();
+      activeController = null;
+    }
+  }
+
   function buscarCep(): void {
+    cancelScheduled();
+
     const cep = cepInput.value.replace(/\D/g, '');
     if (cep.length !== 8) {
       if (typeof window.showToast === 'function') window.showToast('Informe um CEP valido com 8 digitos.', 'warning');
@@ -53,7 +74,15 @@ export function initBuscarCep(cepInput: HTMLInputElement, apiBase: string): void
       return;
     }
 
-    fetchWithTimeout(apiBase + 'api_cep_lookup&cep=' + cep)
+    // blur e clique no botao costumam acontecer no mesmo interacao.
+    if (cep === lastLookup) return;
+    lastLookup = cep;
+
+    cancelInFlight();
+    const controller = new AbortController();
+    activeController = controller;
+
+    fetchWithTimeout(apiBase + 'api_cep_lookup&cep=' + cep, { signal: controller.signal })
       .then(r => r.json())
       .then(data => {
         if (data.success && data.data) {
@@ -87,13 +116,41 @@ export function initBuscarCep(cepInput: HTMLInputElement, apiBase: string): void
         }
       })
       .catch(err => {
+        if (controller.signal.aborted && (err as Error)?.name === 'AbortError') return;
         console.error('CEP lookup failed:', err);
         if (typeof window.showToast === 'function') window.showToast('Erro ao consultar CEP.', 'danger');
+      })
+      .finally(() => {
+        if (activeController === controller) activeController = null;
       });
   }
 
-  document.getElementById('btnBuscarCep')?.addEventListener('click', buscarCep);
-  cepInput.addEventListener('blur', buscarCep);
+  function agendarBuscaNoBlur(): void {
+    cancelScheduled();
+    pendingTimer = setTimeout(() => {
+      pendingTimer = null;
+      buscarCep();
+    }, CEP_DEBOUNCE_MS);
+  }
+
+  document.getElementById('btnBuscarCep')?.addEventListener('click', () => {
+    cancelScheduled();
+    buscarCep();
+  });
+
+  cepInput.addEventListener('input', () => {
+    lastLookup = '';
+    cancelScheduled();
+    cancelInFlight();
+  });
+
+  cepInput.addEventListener('blur', agendarBuscaNoBlur);
+
+  // Clicar em "Geo" nao deve disparar uma consulta de CEP em paralelo.
+  document.getElementById('btnBuscarCoordenadas')?.addEventListener('click', () => {
+    cancelScheduled();
+    cancelInFlight();
+  });
 }
 
 export function initGeocode(apiBase: string): void {
