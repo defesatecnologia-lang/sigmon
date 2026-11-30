@@ -13,4 +13,11 @@ document.addEventListener('DOMContentLoaded', () => {
             form.submit();
         },
     });
+
+    // Aplica/persiste o filtro assim que o usuario altera um select
+    // (os filtros ficam salvos na sessao para sobreviver a navegacao).
+    document.querySelectorAll<HTMLSelectElement>('#formFiltrosLocais select, #formFiltrosExtrasLocais select')
+        .forEach(select => {
+            select.addEventListener('change', () => select.form?.submit());
+        });
 });
