@@ -35,6 +35,9 @@ return [
     'listar_locais',
     'cadastro_locais',
     'editar_locais',
+    'excluir_locais',
+    'action_excluir_locais',
+    'action_listar_locais',
 
     // MODULO: SISTEMA DE CAMERAS (pasta /resources)
     'cadastro_cameras',

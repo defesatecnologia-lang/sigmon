@@ -200,4 +200,31 @@ class SecurityTest extends TestCase
 
         $this->assertNotEquals($hash1, $hash2);
     }
+
+    public function testAuditEventRegistersDeleteWithBeforeSnapshot(): void
+    {
+        $_SESSION['usuario'] = (object)['id' => 42];
+        $captured = [];
+        $db = $this->createMock(\database::class);
+        $db->expects($this->once())
+            ->method('query')
+            ->willReturnCallback(function ($sql, $params = []) use (&$captured) {
+                $captured[] = ['sql' => $sql, 'params' => $params];
+                return ['status' => 'success'];
+            });
+
+        auditEvent($db, 'locais', 7, 'DELETE', ['nome' => 'CMEI Central'], null, 'web');
+
+        $this->assertCount(1, $captured);
+        $this->assertStringContainsString('INSERT INTO auditoria_eventos', $captured[0]['sql']);
+        $this->assertSame('locais', $captured[0]['params'][':entidade']);
+        $this->assertSame(7, $captured[0]['params'][':entidade_id']);
+        $this->assertSame(3, $captured[0]['params'][':operacao_id']);
+        $this->assertSame('web', $captured[0]['params'][':origem']);
+        $this->assertSame(42, $captured[0]['params'][':changed_by']);
+        $this->assertJsonStringEqualsJsonString(
+            '{"nome":"CMEI Central"}',
+            $captured[0]['params'][':dados_antes']
+        );
+    }
 }
