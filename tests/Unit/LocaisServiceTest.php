@@ -201,4 +201,34 @@ class LocaisServiceTest extends TestCase
         $this->assertIsArray($result);
         $this->assertEmpty($result);
     }
+
+    public function testSoftDeleteReturnsTrueWhenRowWasAffected(): void
+    {
+        $this->dbMock->expects($this->once())
+            ->method('query')
+            ->with($this->stringContains('deleted_at = NOW()'), [7])
+            ->willReturn(['status' => 'success', 'affected_rows' => 1]);
+
+        $svc = new \App\Services\LocaisService($this->dbMock);
+
+        $this->assertTrue($svc->softDelete(7));
+    }
+
+    public function testSoftDeleteReturnsFalseWhenNoRowWasAffected(): void
+    {
+        $this->dbMock->method('query')
+            ->willReturn(['status' => 'success', 'affected_rows' => 0]);
+
+        $svc = new \App\Services\LocaisService($this->dbMock);
+
+        $this->assertFalse($svc->softDelete(7));
+    }
+
+    public function testSoftDeleteRejectsInvalidId(): void
+    {
+        $svc = new \App\Services\LocaisService($this->dbMock);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $svc->softDelete(0);
+    }
 }
