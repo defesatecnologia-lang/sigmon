@@ -48,7 +48,7 @@ Medições informais no ambiente de análise: Nominatim ≈ 6s, Photon ≈ 11s p
 | ----------- | --------- |
 | `php -l` nos arquivos PHP alterados | OK |
 | `npx tsc --noEmit` | OK |
-| `npm test` | 16 arquivos, 106 testes aprovados |
+| `npm test` | 16 arquivos, 109 testes aprovados |
 | `npm run build` | OK |
 | PHPUnit (com `DB_*` via variável de ambiente) | 198 testes, 0 falhas (38 skips e notices preexistentes) |
 | Teste isolado de cache (hit positivo, negativo ativo, negativo expirado) | OK |
@@ -67,7 +67,7 @@ Observação: PHPUnit depende de `/etc/sigmon/.env`; para execução local foi u
 ## Pendências resolvidas (complemento)
 
 1. **Rate limit por usuário:** `api/bootstrap-api.php` passou a usar `geocode:u:<id>` quando há usuário na sessão, com fallback para `geocode:ip:<ip>` em acessos sem login. Users atrás do mesmo NAT não dividem mais a cota de 5 req/min.
-2. **Debounce do CEP:** `initBuscarCep` agora aguarda 400ms após o `blur`, evita duplicar a consulta quando o botão é clicado, cancela a busca pendente/requisição em andamento ao clicar em **Geo** e reconsulta apenas se o CEP mudou.
+2. **Debounce do CEP:** `initBuscarCep` aguarda 400ms após a digitação de um CEP completo e só consulta enquanto o campo está selecionado. O `blur` apenas cancela a busca pendente — não dispara consulta, não mostra aviso e não rouba o foco (o que impedia copiar/colar o nome do local). O botão **Buscar CEP** continua forçando a consulta e avisando quando o CEP é inválido, sem mudar o foco. Clicar em **Geo** cancela a busca pendente/requisição em andamento, e a reconsulta só ocorre se o CEP mudou.
 3. **User-Agent com contato:** `config/app.php` define `EXTERNAL_HTTP_USER_AGENT`, configurável por `SIGMON_GEOCODE_CONTACT` ou `SIGMON_GEOCODE_USER_AGENT`. O padrão é `sigmon/1.0 (https://github.com/defesatecnologia-lang/sigmon)`. O mesmo identificador é usado por `api_geocode.php` e `api_cep_lookup.php`.
 
 Variáveis adicionadas em `.env.example`, `.env.prod.example`, `docker-compose.prod.yml` e `docs/DEPLOY.md`. Nenhuma migration é necessária.

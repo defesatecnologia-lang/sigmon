@@ -74,6 +74,7 @@ describe('setSelectByText', () => {
 describe('initBuscarCep', () => {
   beforeEach(() => {
     document.body.innerHTML = `
+      <input id="nome" type="text">
       <input id="cep" type="text">
       <button id="btnBuscarCep" type="button">Buscar CEP</button>
       <button id="btnBuscarCoordenadas" type="button">Geo</button>
@@ -90,12 +91,13 @@ describe('initBuscarCep', () => {
     vi.restoreAllMocks()
   })
 
-  it('atrasa a consulta no blur e nao duplica quando o botao e clicado', async () => {
+  it('atrasa a consulta enquanto o CEP esta selecionado e nao duplica no botao', async () => {
     const cepInput = document.getElementById('cep') as HTMLInputElement
     initBuscarCep(cepInput, '/api/')
 
+    cepInput.focus()
     cepInput.value = '01001000'
-    cepInput.dispatchEvent(new Event('blur'))
+    cepInput.dispatchEvent(new Event('input'))
 
     expect(window.fetchWithTimeout).not.toHaveBeenCalled()
 
@@ -117,12 +119,60 @@ describe('initBuscarCep', () => {
     const cepInput = document.getElementById('cep') as HTMLInputElement
     initBuscarCep(cepInput, '/api/')
 
+    cepInput.focus()
     cepInput.value = '01001000'
-    cepInput.dispatchEvent(new Event('blur'))
+    cepInput.dispatchEvent(new Event('input'))
 
     ;(document.getElementById('btnBuscarCoordenadas') as HTMLButtonElement).click()
     await vi.advanceTimersByTimeAsync(1000)
 
     expect(window.fetchWithTimeout).not.toHaveBeenCalled()
+  })
+
+  it('nao busca nem rouba o foco quando o usuario sai do CEP', async () => {
+    const cepInput = document.getElementById('cep') as HTMLInputElement
+    const nomeInput = document.getElementById('nome') as HTMLInputElement
+    initBuscarCep(cepInput, '/api/')
+
+    cepInput.focus()
+    cepInput.value = '01001'
+    cepInput.dispatchEvent(new Event('blur'))
+    nomeInput.focus()
+    cepInput.dispatchEvent(new Event('blur'))
+
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(window.fetchWithTimeout).not.toHaveBeenCalled()
+    expect(window.showToast).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(nomeInput)
+  })
+
+  it('nao busca se o CEP deixou de estar selecionado antes do debounce', async () => {
+    const cepInput = document.getElementById('cep') as HTMLInputElement
+    initBuscarCep(cepInput, '/api/')
+
+    cepInput.focus()
+    cepInput.value = '01001000'
+    cepInput.dispatchEvent(new Event('input'))
+    cepInput.blur()
+
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(window.fetchWithTimeout).not.toHaveBeenCalled()
+  })
+
+  it('avisa CEP invalido no botao sem mudar o foco', async () => {
+    const cepInput = document.getElementById('cep') as HTMLInputElement
+    const nomeInput = document.getElementById('nome') as HTMLInputElement
+    initBuscarCep(cepInput, '/api/')
+
+    cepInput.value = ''
+    nomeInput.focus()
+    ;(document.getElementById('btnBuscarCep') as HTMLButtonElement).click()
+    await Promise.resolve()
+
+    expect(window.fetchWithTimeout).not.toHaveBeenCalled()
+    expect(window.showToast).toHaveBeenCalledWith('Informe um CEP valido com 8 digitos.', 'warning')
+    expect(document.activeElement).toBe(nomeInput)
   })
 })
