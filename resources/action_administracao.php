@@ -32,6 +32,9 @@ if (!in_array($acao, ['criar', 'editar', 'excluir'], true)) {
 
 $db = db();
 
+// Garante que os triggers de auditoria registrem o usuário e a origem corretos.
+enableAuditTriggers($db, 'web');
+
 try {
     if ($acao === 'criar' || $acao === 'editar') {
         $campos = $_POST['campos'] ?? [];

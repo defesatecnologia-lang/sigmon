@@ -827,6 +827,61 @@ paths:
                 $ref: "#/components/schemas/GenericResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /auditoria_painel:
+    get:
+      tags: [Auditoria]
+      summary: Auditoria do painel de administração
+      description: "Alterações em usuários, locais, secretarias e tabelas lookup do painel. Requer perfil: admin."
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNum"
+        - $ref: "#/components/parameters/PerPage"
+        - $ref: "#/components/parameters/Busca"
+        - $ref: "#/components/parameters/DataInicial"
+        - $ref: "#/components/parameters/DataFinal"
+        - name: entidade
+          in: query
+          description: Entidade auditada
+          schema:
+            type: string
+            enum:
+              - secretarias
+              - usuarios
+              - locais
+              - regioes
+              - tipos_locais
+              - tipos_equipamento
+              - tipos_secretaria
+              - marcas
+              - status
+        - name: registro_id
+          in: query
+          description: Filtra pelo ID do registro auditado
+          schema:
+            type: integer
+        - name: usuario_id
+          in: query
+          description: Filtra por usuário
+          schema:
+            type: integer
+        - name: operacao
+          in: query
+          description: Tipo de operação
+          schema:
+            type: string
+            enum: [INSERT, UPDATE, DELETE]
+      responses:
+        "200":
+          description: Registros de auditoria
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /notificacoes:
     get:
       tags: [Notificações]
