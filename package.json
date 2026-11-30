@@ -43,7 +43,7 @@
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.9",
-    "chart.js": "^4.6.1",
+    "chart.js": "^4.6.2",
     "js-yaml": "^5.5.0"
   },
   "allowScripts": {
