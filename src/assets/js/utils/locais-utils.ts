@@ -133,7 +133,7 @@ export function initGeocode(apiBase: string): void {
     btnGeo.disabled = true;
     btnGeo.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
 
-    fetchWithTimeout(apiBase + 'api_geocode&q=' + encodeURIComponent(query))
+    fetchWithTimeout(apiBase + 'api_geocode&q=' + encodeURIComponent(query), undefined, 15000)
       .then(r => r.json())
       .then(data => {
         if (data.success && data.data && data.data.lat && data.data.lon) {
