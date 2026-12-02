@@ -1,18 +1,16 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "lsp": true,
-  "experimental": {
-    "mcp_timeout": 60000
-  },
-  
+
   "mcp": {
     "filesystem": {
       "type": "local",
       "enabled": true,
+      "timeout": 120000,
       "command": [
         "npx",
-        "-y",
-        "@modelcontextprotocol/server-filesystem",
+        "--yes",
+        "@modelcontextprotocol/server-filesystem@2.4.1",
         "/home/corvo/projects"
       ]
     },
@@ -20,22 +18,24 @@
     "fetch": {
       "type": "local",
       "enabled": true,
+      "timeout": 120000,
       "command": [
         "uvx",
         "--from",
         "mcp-server-fetch",
         "--with", "mcp<2",
-        "mcp-server-fetch" 
+        "mcp-server-fetch"
       ]
     },
 
     "github": {
       "type": "local",
       "enabled": true,
+      "timeout": 120000,
       "command": [
         "npx",
-        "-y",
-        "@modelcontextprotocol/server-github"
+        "--yes",
+        "@modelcontextprotocol/server-github@2025.4.8"
       ],
       "environment": {
         "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_PERSONAL_ACCESS_TOKEN}"
@@ -45,68 +45,79 @@
     "context7": {
       "type": "remote",
       "enabled": true,
+      "timeout": 60000,
       "url": "https://mcp.context7.com/mcp"
     },
 
     "git": {
       "type": "local",
       "enabled": true,
-      "command": [ 
+      "timeout": 120000,
+      "command": [
         "uvx",
         "--from",
         "mcp-server-git",
         "--with",
         "mcp<2",
-        "mcp-server-git" 
+        "mcp-server-git"
       ]
     },
 
     "sequential-thinking": {
       "type": "local",
       "enabled": true,
+      "timeout": 120000,
       "command": [
         "npx",
-        "-y",
-        "@modelcontextprotocol/server-sequential-thinking"
+        "--yes",
+        "@modelcontextprotocol/server-sequential-thinking@2.2.0"
       ]
     },
 
     "docker": {
       "type": "local",
       "enabled": true,
+      "timeout": 120000,
       "command": [
         "npx",
-        "-y",
-        "mcp-docker-server"
+        "--yes",
+        "mcp-docker-server@1.0.1"
       ]
     },
 
     "ssh": {
       "type": "local",
       "enabled": true,
+      "timeout": 120000,
       "command": [
         "npx",
-        "-y",
-        "mcp-ssh-manager"
+        "--yes",
+        "mcp-ssh-manager@4.4.5"
       ]
     },
 
     "memory": {
       "type": "local",
       "enabled": true,
+      "timeout": 120000,
       "command": [
         "npx",
-        "-y",
-        "@modelcontextprotocol/server-memory"
-      ]
+        "--yes",
+        "@modelcontextprotocol/server-memory@2.2.2"
+      ],
+      "environment": {
+        "MEMORY_FILE_PATH": "/home/corvo/.local/share/opencode/mcp-memory/memory.jsonl"
+      }
     },
 
     "playwright": {
       "type": "local",
       "enabled": true,
+      "timeout": 120000,
       "command": [
         "npx",
-        "@playwright/mcp@latest",
+        "--yes",
+        "@playwright/mcp@0.0.86",
         "--browser",
         "chromium",
         "--headless"
@@ -114,5 +125,3 @@
     }
   }
 }
-
-

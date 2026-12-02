@@ -24,6 +24,11 @@ describe('Edição de câmeras — conta de alarme inválida', () => {
         `;
 
         window.showErrorModal = vi.fn();
+        (window as any).fetchWithTimeout = vi.fn().mockResolvedValue({
+            ok: true,
+            status: 200,
+            json: async () => ({ success: true, data: [] })
+        });
         input = document.getElementById('alarmeConta') as HTMLInputElement;
         feedback = document.getElementById('alarmeContaFeedback') as HTMLElement;
 
