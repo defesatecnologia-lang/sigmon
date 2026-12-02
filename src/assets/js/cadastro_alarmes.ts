@@ -1,6 +1,7 @@
 import { initAutocomplete, type AutocompleteItem } from './utils/autocomplete-utils';
 import { preencherCamposLocal } from './utils/alarme-local-fill';
 import { limparContaInvalida, marcarContaInvalida } from './utils/alarme-conta-field';
+import { initMacMask } from './utils/mac-mask';
 
 (function (): void {
   let formDirty = false;
@@ -119,6 +120,8 @@ import { limparContaInvalida, marcarContaInvalida } from './utils/alarme-conta-f
   }
 
   async function handleSubmit(event: Event): Promise<void> {
+    event.preventDefault();
+
     const form = event.currentTarget as HTMLFormElement;
     limparErroConta(form);
 
@@ -203,6 +206,7 @@ import { limparContaInvalida, marcarContaInvalida } from './utils/alarme-conta-f
     setupDirtyTracking(form);
     setupBeforeUnload();
     setupLocalAutocomplete();
+    initMacMask(form);
     form.addEventListener('submit', handleSubmit);
     document.getElementById('btnFinalizar')?.addEventListener('click', resetForm);
   }
