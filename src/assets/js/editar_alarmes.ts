@@ -1,6 +1,7 @@
 import { escapeHtml } from './utils/html';
 import { initAutocomplete, type AutocompleteItem } from './utils/autocomplete-utils';
 import { preencherCamposLocal } from './utils/alarme-local-fill';
+import { initMacMask } from './utils/mac-mask';
 
 (function (): void {
   let alarmes: Array<Record<string, unknown>> = [];
@@ -44,6 +45,8 @@ import { preencherCamposLocal } from './utils/alarme-local-fill';
       if (field.tagName === 'SELECT') {
         const option = Array.from((field as HTMLSelectElement).options).find((o: HTMLOptionElement) => String(o.value) === String(value));
         (field as HTMLSelectElement).value = option ? String(value) : '';
+      } else if (field instanceof HTMLInputElement && field.type === 'checkbox') {
+        field.checked = value === true || value === 1 || value === '1' || value === 'true';
       } else {
         (field as HTMLInputElement).value = String(value);
       }
@@ -122,6 +125,8 @@ import { preencherCamposLocal } from './utils/alarme-local-fill';
   }
 
   async function handleSave(event: Event): Promise<void> {
+    event.preventDefault();
+
     const form = event.currentTarget as HTMLFormElement;
     if (!form.checkValidity()) {
       form.classList.add('was-validated');
@@ -188,6 +193,7 @@ import { preencherCamposLocal } from './utils/alarme-local-fill';
     setupDirtyTracking(form);
     setupBeforeUnload();
     setupLocalAutocomplete();
+    initMacMask(form);
 
     try {
       await loadAlarmes();

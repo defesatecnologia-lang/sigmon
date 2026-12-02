@@ -81,7 +81,7 @@ $isEdit = $modo === 'editar';
                     <input type="text" name="cidade" id="cidade" class="form-control" maxlength="100">
                 </div>
                 <div class="col-md-1">
-                    <label class="form-label">UF</label>
+                    <label class="form-label">Estado (UF)</label>
                     <input type="text" name="uf" id="uf" class="form-control" maxlength="2">
                 </div>
                 <div class="col-md-2">
@@ -104,7 +104,8 @@ $isEdit = $modo === 'editar';
             </div>
             <div class="col-md-3">
                 <label class="form-label">MAC</label>
-                <input type="text" name="mac" class="form-control" maxlength="50">
+                <input type="text" name="mac" class="form-control" maxlength="17"
+                    placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off">
             </div>
             
             <div class="col-md-3">
