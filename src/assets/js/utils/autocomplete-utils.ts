@@ -14,7 +14,7 @@ export interface AutocompleteOptions {
 }
 
 export function initAutocomplete(options: AutocompleteOptions): void {
-  document.addEventListener('DOMContentLoaded', () => {
+  const initialize = () => {
     const input = document.getElementById(options.inputId) as HTMLInputElement | null;
     if (!input) return;
 
@@ -79,5 +79,11 @@ export function initAutocomplete(options: AutocompleteOptions): void {
     input.addEventListener('blur', () => {
       setTimeout(() => { dropdown.style.display = 'none'; }, 200);
     });
-  });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initialize, { once: true });
+  } else {
+    initialize();
+  }
 }
