@@ -182,7 +182,9 @@ jobs:
           load: true
           tags: sigmon:ci
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Pull requests recebem token somente-leitura, então a exportação
+          # de cache falha com "cache write denied" nesses eventos.
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max' || '' }}
 
   trivy-image:
     name: Trivy Image Scan (prod Nginx)
