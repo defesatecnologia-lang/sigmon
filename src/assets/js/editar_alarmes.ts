@@ -124,6 +124,17 @@ import { initMacMask } from './utils/mac-mask';
     renderSelector(alarmes);
   }
 
+  async function loadAlarmeById(id: string): Promise<Record<string, unknown> | null> {
+    const response = await fetchWithTimeout(
+      `${getApiBase()}api_alarmes&id=${encodeURIComponent(id)}&per_page=1&nocache=1`,
+      { credentials: 'same-origin' }
+    );
+    if (!response.ok) return null;
+    const payload = await response.json();
+    if (!payload.success || !Array.isArray(payload.data)) return null;
+    return payload.data.length > 0 ? payload.data[0] : null;
+  }
+
   async function handleSave(event: Event): Promise<void> {
     event.preventDefault();
 
@@ -200,9 +211,26 @@ import { initMacMask } from './utils/mac-mask';
 
       const urlId = new URLSearchParams(window.location.search).get('id');
       if (urlId) {
-        select.value = urlId;
-        const found = alarmes.find((a: Record<string, unknown>) => String(a.id) === String(urlId));
-        if (found) fillForm(found);
+        let found = alarmes.find((a: Record<string, unknown>) => String(a.id) === String(urlId)) ?? null;
+
+        // A lista e paginada/limitada; busca o alarme pelo ID para garantir
+        // que todos os dados (inclusive os do local vinculado) sejam carregados.
+        if (!found) {
+          try {
+            found = await loadAlarmeById(urlId);
+            if (found) {
+              alarmes.unshift(found);
+              renderSelector(alarmes);
+            }
+          } catch (error) {
+            console.error('Erro ao carregar alarme por ID:', error);
+          }
+        }
+
+        if (found) {
+          select.value = String(found.id);
+          fillForm(found);
+        }
       }
     } catch (error) {
       handleApiError(error, 'Falha ao carregar alarmes.');

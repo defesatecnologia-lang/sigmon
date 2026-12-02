@@ -10,6 +10,7 @@ beforeEach(() => {
     <input id="uf" />
     <input id="cep" />
     <input id="local_id" />
+    <input id="nome_local" />
     <select name="regiao">
       <option value="1">CENTRO</option>
       <option value="2">NORTE</option>
@@ -74,5 +75,46 @@ describe('preencherCamposLocal', () => {
 
     expect((document.getElementById('endereco') as HTMLInputElement).value).toBe('')
     expect((document.getElementById('numero') as HTMLInputElement).value).toBe('')
+  })
+
+  it('clears stale address data when the selected local has no value', () => {
+    const endereco = document.getElementById('endereco') as HTMLInputElement
+    const bairro = document.getElementById('bairro') as HTMLInputElement
+    endereco.value = 'Rua Antiga'
+    bairro.value = 'Bairro Antigo'
+
+    preencherCamposLocal({ id: '7', logradouro: null, bairro: null })
+
+    expect(endereco.value).toBe('')
+    expect(bairro.value).toBe('')
+    expect((document.getElementById('local_id') as HTMLInputElement).value).toBe('7')
+  })
+
+  it('fills the visible local name and accepts endereco as alias', () => {
+    preencherCamposLocal({
+      id: '9',
+      nome: 'Escola Municipal',
+      endereco: 'Rua das Flores',
+    })
+
+    expect((document.getElementById('nome_local') as HTMLInputElement).value).toBe('Escola Municipal')
+    expect((document.getElementById('endereco') as HTMLInputElement).value).toBe('Rua das Flores')
+    expect((document.getElementById('local_id') as HTMLInputElement).value).toBe('9')
+  })
+
+  it('sets regiao select by regiao_nome', () => {
+    preencherCamposLocal({ regiao_nome: 'Norte' })
+
+    const select = document.querySelector('[name="regiao"]') as HTMLSelectElement
+    expect(select.value).toBe('2')
+  })
+
+  it('clears the regiao when the selected local has no region', () => {
+    const select = document.querySelector('[name="regiao"]') as HTMLSelectElement
+    select.value = '2'
+
+    preencherCamposLocal({ id: '1' })
+
+    expect(select.value).toBe('')
   })
 })

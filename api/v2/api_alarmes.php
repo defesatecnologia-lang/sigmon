@@ -171,15 +171,15 @@ try {
             a.id,
             a.conta,
             COALESCE(s.nome, a.status) AS status,
-            COALESCE(r.nome, a.regiao) AS regiao,
-            a.local,
-            a.endereco,
-            a.numero,
-            a.bairro,
-            a.cidade,
-            a.uf,
-            a.cep,
-            a.alarme_local_id AS local_id,
+            COALESCE(rl.nome, r.nome, a.regiao) AS regiao,
+            COALESCE(l.nome, a.local) AS local,
+            COALESCE(l.logradouro, a.endereco) AS endereco,
+            COALESCE(l.numero, a.numero) AS numero,
+            COALESCE(l.bairro, a.bairro) AS bairro,
+            COALESCE(l.cidade, a.cidade) AS cidade,
+            COALESCE(l.uf, a.uf) AS uf,
+            COALESCE(l.cep, a.cep) AS cep,
+            COALESCE(a.alarme_local_id, l.id) AS local_id,
             a.pgm1,
             a.pgm2,
             a.mac,
@@ -201,6 +201,13 @@ try {
         FROM central_alarmes a
         LEFT JOIN status s ON a.status_id = s.id
         LEFT JOIN regioes r ON a.regiao_id = r.id
+        LEFT JOIN locais l ON l.id = COALESCE(
+            a.alarme_local_id,
+            (SELECT lc.id FROM locais lc
+              WHERE lc.alarme_conta = a.conta AND lc.deleted_at IS NULL
+              ORDER BY lc.id DESC LIMIT 1)
+        )
+        LEFT JOIN regioes rl ON rl.id = l.regiao_id
         LEFT JOIN catalogo_modelos_alarmes m ON m.id = a.modelo_alarme_id
         {$extraJoins}
         {$whereSql}
