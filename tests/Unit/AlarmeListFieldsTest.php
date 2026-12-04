@@ -72,6 +72,16 @@ class AlarmeListFieldsTest extends TestCase
             $this->source,
             'api_alarmes deve manter fallback por conta para alarmes antigos.'
         );
+        $this->assertStringContainsString(
+            'ln.nome = a.local',
+            $this->source,
+            'api_alarmes deve tentar o nome como ultimo fallback para alarmes antigos.'
+        );
+        $this->assertStringContainsString(
+            'HAVING COUNT(*) = 1',
+            $this->source,
+            'O fallback por nome so deve ser usado quando o nome for unico.'
+        );
     }
 
     public function testDadosDoAlarmeTemPrioridadeSobreOsDoLocal(): void

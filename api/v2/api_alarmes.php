@@ -205,7 +205,11 @@ try {
             a.alarme_local_id,
             (SELECT lc.id FROM locais lc
               WHERE lc.alarme_conta = a.conta AND lc.deleted_at IS NULL
-              ORDER BY lc.id DESC LIMIT 1)
+              ORDER BY lc.id DESC LIMIT 1),
+            (SELECT MIN(ln.id) FROM locais ln
+              WHERE ln.nome = a.local AND ln.deleted_at IS NULL
+              GROUP BY ln.nome
+              HAVING COUNT(*) = 1)
         )
         LEFT JOIN regioes rl ON rl.id = l.regiao_id
         LEFT JOIN catalogo_modelos_alarmes m ON m.id = a.modelo_alarme_id

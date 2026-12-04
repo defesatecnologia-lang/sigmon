@@ -29,7 +29,15 @@ $valorFiltro = static function ($valor): string {
 
 $filtrosSalvos = $_SESSION[$chaveFiltros];
 $filters = [
-    'nome' => trim((string) filter_var($valorFiltro($filtrosSalvos['nome'] ?? ''), FILTER_SANITIZE_FULL_SPECIAL_CHARS)),
+    // Nao sanitizar com filtro de caracteres especiais aqui: ele converte
+    // acentos em entidades HTML (ex.: "PÚBLICO" -> "P&Uacute;BLICO"). Como o
+    // valor e escapado com htmlspecialchars() na saida, decodificamos
+    // entidades antigas da sessao e mantemos o texto puro para busca/exibicao.
+    'nome' => html_entity_decode(
+        trim((string) $valorFiltro($filtrosSalvos['nome'] ?? '')),
+        ENT_QUOTES | ENT_HTML5,
+        'UTF-8'
+    ),
     'regiao_id' => filter_var($valorFiltro($filtrosSalvos['regiao_id'] ?? ''), FILTER_VALIDATE_INT) ?: '',
     'tipo_local_id' => filter_var($valorFiltro($filtrosSalvos['tipo_local_id'] ?? ''), FILTER_VALIDATE_INT) ?: '',
     'tem_alarme' => in_array($filtrosSalvos['tem_alarme'] ?? '', ['sim', 'nao'], true) ? $filtrosSalvos['tem_alarme'] : '',
