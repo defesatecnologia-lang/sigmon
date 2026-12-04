@@ -496,6 +496,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GenericResponse"
+    post:
+      tags: [Alarmes]
+      summary: Criar modelo de central de alarme
+      description: |
+        Cadastra um novo modelo de central de alarme (catalogo_modelos_alarmes).
+        Se o nome ja existir, retorna o modelo existente (idempotente).
+        Requer perfil: supervisor.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nome]
+              properties:
+                nome:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                  example: INTELBRAS AMT 6000
+      responses:
+        "201":
+          description: Modelo criado (ou existente retornado)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Perfil sem permissao (requer supervisor)
+        "422":
+          $ref: "#/components/responses/ValidationError"
   /manutencao_cameras:
     get:
       tags: [Manutenção]

@@ -323,7 +323,7 @@ Todos os endpoints usam `index.php?page=api/` como base. Formato de resposta pad
 - `api/api_editar_alarme` — GET/POST Editar
 - `api/api_excluir_alarme` — POST Excluir
 - `api/api_manutencao_alarmes` — GET Manutenções
-- `api/api_modelos_alarmes` — GET Listar modelos
+- `api/api_modelos_alarmes` — GET Listar modelos / POST Criar modelo (supervisor)
 
 ### Auditoria
 - `api/api_auditoria_cameras` — GET Auditoria de câmeras (paginado)

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exception\ServiceException;
+use RuntimeException;
+
 class LookupService
 {
     private $db;
@@ -131,6 +134,45 @@ class LookupService
             apcu_store($cacheKey, $data, 300);
         }
         return $data;
+    }
+
+    /**
+     * Cria (ou retorna o existente) um modelo de central de alarme.
+     * Invalida o cache APCu do lookup apos a escrita.
+     *
+     * @return array{id:int, nome:string}
+     */
+    public function criarModeloAlarme(string $nome): array
+    {
+        $nome = strtoupper(trim($nome));
+        if (mb_strlen($nome) < 2 || mb_strlen($nome) > 100) {
+            throw ServiceException::validation('Informe o nome do modelo (2 a 100 caracteres).');
+        }
+
+        $result = $this->db->query(
+            "INSERT INTO catalogo_modelos_alarmes (nome) VALUES (?)
+             ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)",
+            [$nome]
+        );
+
+        if ($result['status'] !== 'success') {
+            throw new RuntimeException('Erro ao criar modelo de alarme.');
+        }
+
+        $id = (int)$this->db->lastInsertId();
+        if ($id <= 0) {
+            $recheck = $this->db->query("SELECT id FROM catalogo_modelos_alarmes WHERE nome = ?", [$nome]);
+            if ($recheck['status'] !== 'success' || empty($recheck['data'])) {
+                throw new RuntimeException('Erro ao criar modelo de alarme.');
+            }
+            $id = (int)$recheck['data'][0]->id;
+        }
+
+        if (function_exists('apcu_delete')) {
+            apcu_delete('lookup_modelos_alarmes');
+        }
+
+        return ['id' => $id, 'nome' => $nome];
     }
 
     /**
