@@ -30,7 +30,7 @@ try {
     if ($escoparPorSecretaria) {
         $equipScope = ' AND e.secretaria_id = :secretaria_id_equip';
         $equipParams[':secretaria_id_equip'] = $usuarioSecretariaId;
-        $alarmScope = ' AND EXISTS (SELECT 1 FROM locais l_sec WHERE l_sec.alarme_conta = ca.conta AND l_sec.secretaria_id = :secretaria_id_alarm)';
+        $alarmScope = ' AND EXISTS (SELECT 1 FROM locais l_sec WHERE l_sec.alarme_conta = ca.conta AND l_sec.secretaria_id = :secretaria_id_alarm AND l_sec.deleted_at IS NULL)';
         $alarmParams[':secretaria_id_alarm'] = $usuarioSecretariaId;
     }
 
