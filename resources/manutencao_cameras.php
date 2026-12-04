@@ -193,7 +193,7 @@ requererAcesso('user');
                 </div>
             </form>
 
-            <?php $modo = 'manutencao'; $tipo = 'camera'; include __DIR__ . '/../inc/partials/anexos-section.php'; ?>
+            <?php $anexosModo = 'manutencao'; $tipo = 'camera'; include __DIR__ . '/../inc/partials/anexos-section.php'; ?>
         </div>
     </div>
 

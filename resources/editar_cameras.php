@@ -345,7 +345,7 @@ try {
                             </div>
                     </form>
 
-                    <?php include __DIR__ . '/../inc/partials/anexos-section.php'; ?>
+                    <?php $anexosModo = 'crud'; include __DIR__ . '/../inc/partials/anexos-section.php'; ?>
                 </div>
         </div>
     </div>

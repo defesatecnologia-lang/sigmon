@@ -15,11 +15,41 @@ function escapeText(text: string): string {
     return div.innerHTML;
 }
 
+function hasBootstrapModal(): boolean {
+    return typeof window.bootstrap !== 'undefined' && typeof (window.bootstrap as any)?.Modal === 'function';
+}
+
+function ocultarModalFallback(modalEl: HTMLElement): void {
+    modalEl.classList.remove('show');
+    modalEl.style.display = 'none';
+    modalEl.removeAttribute('aria-modal');
+    modalEl.removeAttribute('role');
+    document.body.classList.remove('modal-open');
+    document.querySelectorAll('.modal-backdrop.show').forEach((b) => b.remove());
+}
+
+function exibirModalFallback(modalEl: HTMLElement): void {
+    modalEl.style.display = 'block';
+    modalEl.classList.add('show');
+    modalEl.setAttribute('aria-modal', 'true');
+    modalEl.setAttribute('role', 'dialog');
+    document.body.classList.add('modal-open');
+    if (!document.querySelector('.modal-backdrop.show')) {
+        const backdrop = document.createElement('div');
+        backdrop.className = 'modal-backdrop fade show';
+        backdrop.addEventListener('click', () => fecharModalSucesso());
+        document.body.appendChild(backdrop);
+    }
+}
+
 function fecharModalSucesso(): void {
     const modalEl = document.getElementById('modalSucessoCadastro');
-    if (modalEl && typeof window.bootstrap !== 'undefined' && window.bootstrap?.Modal) {
+    if (!modalEl) return;
+    if (hasBootstrapModal()) {
         window.bootstrap.Modal.getInstance(modalEl)?.hide();
+        return;
     }
+    ocultarModalFallback(modalEl);
 }
 
 function renderAcoes(container: HTMLElement | null, actions?: SuccessModalAction[]): void {
@@ -76,9 +106,13 @@ function showSuccessModal(title?: string, message?: string, actions?: SuccessMod
             renderAcoes(body.querySelector('#sucessoModalActions'), actions);
         }
 
-        if (typeof window.bootstrap !== 'undefined' && window.bootstrap.Modal && modalEl) {
+        // Bootstrap Modal quando disponivel; sem ele, exibe o modal via CSS puro
+        // para as acoes ("Finalizar", "Anexar imagens") nunca ficarem inacessiveis.
+        if (hasBootstrapModal() && modalEl) {
             const modal = new window.bootstrap.Modal(modalEl);
             modal.show();
+        } else if (modalEl) {
+            exibirModalFallback(modalEl);
         }
     } catch (e) {
         console.warn('showSuccessModal fallback:', e);

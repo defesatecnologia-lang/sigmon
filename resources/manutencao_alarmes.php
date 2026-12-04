@@ -147,7 +147,7 @@ requererAcesso('user');
                 </div>
             </form>
 
-            <?php $modo = 'manutencao'; $tipo = 'alarme'; include __DIR__ . '/../inc/partials/anexos-section.php'; ?>
+            <?php $anexosModo = 'manutencao'; $tipo = 'alarme'; include __DIR__ . '/../inc/partials/anexos-section.php'; ?>
         </div>
     </div>
 

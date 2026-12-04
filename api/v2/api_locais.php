@@ -16,7 +16,9 @@ try {
     $secretariaId = getUsuarioSecretariaId();
     $nivel = resolveUserAccessLevel($_SESSION['usuario'] ?? null);
 
-    $where = ['1=1'];
+    // Soft delete: locais excluidos em "Locais Cadastrados" (deleted_at preenchido)
+    // nao podem ser oferecidos no autocomplete de alarmes/cameras.
+    $where = ['1=1', 'l.deleted_at IS NULL'];
     $params = [];
 
     if ($q !== '') {
