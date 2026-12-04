@@ -1,9 +1,22 @@
 <?php
-$modo = $modo ?? 'crud';
-$pending = $pending ?? ($modo === 'crud');
+/**
+ * Secao de anexos (fotos / documentos) reutilizada por cadastro e edicao de
+ * alarmes/cameras e pelas paginas de manutencao.
+ *
+ * ATENCAO: use $anexosModo (nao $modo). $modo e uma variavel generica das
+ * paginas ('cadastro', 'editar', ...) e vazava para este partial, fazendo a
+ * secao de CRUD (id="anexosSection") nao ser renderizada em cadastro_alarmes
+ * e editar_alarmes — os anexos desapareciam do formulario de alarme.
+ *
+ * $anexosModo: 'crud' (formulario de alarme/camera) ou 'manutencao'.
+ * $pending:   true exibe a secao apenas depois de salvar (precisa do id).
+ * $tipo:      'camera' ou 'alarme' — usado apenas no modo 'manutencao'.
+ */
+$anexosModo = $anexosModo ?? 'crud';
+$pending = $pending ?? ($anexosModo === 'crud');
 $tipo = $tipo ?? 'camera';
 ?>
-<?php if ($modo === 'crud') : ?>
+<?php if ($anexosModo === 'crud') : ?>
 <!-- Anexos (fotos / documentos)<?= $pending ? ' - aparece apos salvar' : '' ?> -->
 <div class="<?= $pending ? 'anexos-section-pending ' : '' ?>card alarme-section-card mb-3 <?= $pending ? 'mt-4' : 'mt-3' ?> anexos-editable" id="anexosSection">
     <div class="card-header alarme-section-header d-flex align-items-center gap-2">

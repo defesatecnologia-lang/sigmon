@@ -208,6 +208,7 @@ $isEdit = $modo === 'editar';
 </form>
 
 <?php
+$anexosModo = 'crud';
 $pending = !$isEdit;
 include __DIR__ . '/anexos-section.php';
 ?>

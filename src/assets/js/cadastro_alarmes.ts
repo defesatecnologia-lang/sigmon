@@ -133,7 +133,9 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
     const firstField = form.querySelector('input:not([type="hidden"]), select') as HTMLElement | null;
     if (firstField) {
       firstField.focus();
-      firstField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // scrollIntoView pode nao existir em ambientes embarcados/antigos:
+      // nunca deve interromper a limpeza do formulario.
+      firstField.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     }
   }
 
@@ -151,7 +153,7 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
 
     document.getElementById('btnFinalizar')?.classList.remove('d-none');
 
-    anexosSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    anexosSection.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   }
 
   async function handleSubmit(event: Event): Promise<void> {
