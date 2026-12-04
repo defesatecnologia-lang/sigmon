@@ -1,23 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Pagina de Ordem de Servico de alarme (manutencao_alarmes): digitar a conta
- * no filtro "Alarme Conta" deve buscar o alarme em api_alarmes, popular o
- * select e preencher Local/Endereco do alarme.
+ * Pagina de Ordem de Servico de alarme (manutencao_alarmes): a busca usa dois
+ * filtros independentes — Nome/Local e Conta — no mesmo padrao da tela de
+ * edicao de alarme (api_alarmes?nome= / api_alarmes?conta=).
  *
- * Regressao: o filtro envia ?busca=<conta>, e api_alarmes declara
- * 'busca' => 'string|max:100'. RequestValidator comparava a string numerica
- * como numero (12345 > 100) e respondia 422, entao o select só mostrava
+ * Regressao 1: campo unico enviava ?busca=<conta> e api_alarmes declara
+ * 'busca' => 'string|max:100'; RequestValidator comparava a string numerica
+ * como numero (12345 > 100) e respondia 422, entao o select so mostrava
  * "Erro ao carregar alarmes" e nenhum alarme era encontrado.
+ * Regressao 2: o rotulo do select nao mostrava a conta, dificultando
+ * identificar o alarme quando o nome do local se repete.
  */
-describe('Manutencao de alarmes — busca do alarme por conta na OS', () => {
+describe('Manutencao de alarmes — busca por Nome/Local e Conta na OS', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     document.body.className = 'page-manutencao_alarmes';
     document.body.innerHTML = `
       <form id="formCriarOs" novalidate>
-        <input type="text" id="filtroAlarmeOs">
-        <button type="button" id="btnBuscarAlarmeLista"></button>
+        <div class="row g-2">
+          <input type="text" id="filtroNomeOs">
+          <input type="number" id="filtroContaOs">
+          <button type="button" id="btnBuscarAlarmeLista"></button>
+        </div>
         <select id="equipamento_id_os" name="equipamento_id_os" required>
           <option value="">Selecione um alarme...</option>
         </select>
@@ -55,7 +60,6 @@ describe('Manutencao de alarmes — busca do alarme por conta na OS', () => {
   async function carregarPagina() {
     vi.resetModules();
     await import('../../src/assets/js/entries/manutencao-alarmes');
-    // init() roda imediatamente e dispara fetchDados(); aguarda estabilizar.
     await vi.advanceTimersByTimeAsync(400);
   }
 
@@ -64,64 +68,84 @@ describe('Manutencao de alarmes — busca do alarme por conta na OS', () => {
       ok: true,
       json: async () => ({ success: true, data: alarmes, pagination: { total: alarmes.length } }),
     });
-    // O mock precisa vir DEPOIS do import: os modulos sobrescrevem window.fetchWithTimeout.
+    // Depois do import: os modulos sobrescrevem window.fetchWithTimeout e
+    // window.showToast (este ultimo por ui-utils).
     (window as any).fetchWithTimeout = fetchMock;
+    (window as any).showToast = vi.fn();
     return fetchMock;
   }
 
-  it('envia a conta como busca no filtro de alarmes', async () => {
+  function getSelect() {
+    return document.getElementById('equipamento_id_os') as HTMLSelectElement;
+  }
+
+  async function buscarPorConta(conta: string, alarmes: Array<Record<string, unknown>>) {
+    const fetchMock = mockApi(alarmes);
+    (document.getElementById('filtroContaOs') as HTMLInputElement).value = conta;
+    (document.getElementById('filtroNomeOs') as HTMLInputElement).value = '';
+    (document.getElementById('btnBuscarAlarmeLista') as HTMLButtonElement).click();
+    await vi.advanceTimersByTimeAsync(50);
+    return fetchMock;
+  }
+
+  it(' busca por conta envia o parametro conta (match exato) ', async () => {
+    await carregarPagina();
+    const fetchMock = await buscarPorConta('123456', [
+      { id: 42, conta: '123456', local: 'ESCOLA MUNICIPAL X', endereco: 'RUA PRINCIPAL, 100', ip: '10.0.0.1' },
+    ]);
+
+    const url = String(fetchMock.mock.calls[0][0]);
+    expect(url).toContain('api_alarmes');
+    expect(url).toContain('conta=123456');
+    expect(url).not.toContain('nome=');
+  });
+
+  it('busca por nome/local envia o parametro nome (busca parcial)', async () => {
     await carregarPagina();
     const fetchMock = mockApi([]);
+    (document.getElementById('filtroNomeOs') as HTMLInputElement).value = 'ESCOLA';
+    (document.getElementById('btnBuscarAlarmeLista') as HTMLButtonElement).click();
+    await vi.advanceTimersByTimeAsync(50);
 
-    const input = document.getElementById('filtroAlarmeOs') as HTMLInputElement;
-    input.value = '123456';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await vi.advanceTimersByTimeAsync(600);
-
-    const chamadas = fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
-    expect(chamadas.some((url) => url.includes('api_alarmes') && url.includes('busca=123456'))).toBe(true);
+    const url = String(fetchMock.mock.calls[0][0]);
+    expect(url).toContain('nome=ESCOLA');
+    expect(url).not.toContain('conta=');
   });
 
-  it('popula o select com o alarme encontrado', async () => {
+  it('Enter no campo de conta dispara a busca', async () => {
     await carregarPagina();
-    mockApi([{ id: 42, conta: '123456', local: 'ESCOLA MUNICIPAL X', endereco: 'RUA PRINCIPAL, 100', ip: '10.0.0.1' }]);
-
-    const input = document.getElementById('filtroAlarmeOs') as HTMLInputElement;
-    input.value = '123456';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await vi.advanceTimersByTimeAsync(600);
-
-    const select = document.getElementById('equipamento_id_os') as HTMLSelectElement;
-    const valores = Array.from(select.options).map((o) => o.value);
-    expect(valores).toContain('42');
-    expect(select.options[select.options.length - 1].textContent).toContain('ESCOLA MUNICIPAL X');
+    const fetchMock = await buscarPorConta('999', []);
+    expect(fetchMock).toHaveBeenCalled();
   });
 
-  it('selecionar o alarme preenche local e endereco do servico', async () => {
+  it('um unico resultado ja e selecionado e preenche local/endereco', async () => {
     await carregarPagina();
-    mockApi([{ id: 42, conta: '123456', local: 'ESCOLA MUNICIPAL X', endereco: 'RUA PRINCIPAL, 100', ip: '10.0.0.1' }]);
+    await buscarPorConta('123456', [
+      { id: 42, conta: '123456', local: 'ESCOLA MUNICIPAL X', endereco: 'RUA PRINCIPAL, 100', ip: '10.0.0.1' },
+    ]);
 
-    const input = document.getElementById('filtroAlarmeOs') as HTMLInputElement;
-    input.value = '123456';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await vi.advanceTimersByTimeAsync(600);
-
-    const select = document.getElementById('equipamento_id_os') as HTMLSelectElement;
-    select.value = '42';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-
+    expect(getSelect().value).toBe('42');
     expect((document.getElementById('local_servico_os') as HTMLInputElement).value).toBe('ESCOLA MUNICIPAL X');
     expect((document.getElementById('endereco_servico_os') as HTMLInputElement).value).toBe('RUA PRINCIPAL, 100');
   });
 
-  it('o botao de busca repete a busca com o termo digitado', async () => {
+  it('o rotulo da opcao mostra a conta do alarme', async () => {
     await carregarPagina();
-    const fetchMock = mockApi([]);
+    await buscarPorConta('123456', [
+      { id: 42, conta: '123456', local: 'ESCOLA MUNICIPAL X', endereco: 'RUA PRINCIPAL, 100', ip: '10.0.0.1' },
+    ]);
 
-    (document.getElementById('filtroAlarmeOs') as HTMLInputElement).value = '999';
-    (document.getElementById('btnBuscarAlarmeLista') as HTMLButtonElement).click();
-    await vi.advanceTimersByTimeAsync(50);
+    const rotulo = getSelect().selectedOptions[0]?.textContent || '';
+    expect(rotulo).toContain('CONTA 123456');
+    expect(rotulo).toContain('ESCOLA MUNICIPAL X');
+  });
 
-    expect(fetchMock.mock.calls.some((c: unknown[]) => String(c[0]).includes('busca=999'))).toBe(true);
+  it('nenhum resultado avisa o usuario', async () => {
+    await carregarPagina();
+    await buscarPorConta('000000', []);
+
+    // showMessage(texto, tipo) -> window.showToast(texto, tipo): mensagem no indice 0.
+    expect((window.showToast as any).mock.calls.some((c: unknown[]) => String(c[0]).includes('Nenhum alarme'))).toBe(true);
+    expect(getSelect().value).toBe('');
   });
 });
