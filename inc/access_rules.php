@@ -53,8 +53,10 @@ return [
     'listar_proprios'   => 'supervisor',
 
     'notificacoes'  => 'supervisor',
+    'action_notificacoes' => 'supervisor',
     'administracao' => 'supervisor',
     'admin_tabelas' => 'supervisor',
+    'action_administracao' => 'supervisor',
     'auditoria_cameras' => 'admin',
     'auditoria_alarmes' => 'admin',
     'auditoria_painel'  => 'admin',

@@ -18,6 +18,7 @@ return [
     // MODULO: ADMIN (pasta /accounts e /resources)
     'administracao',
     'admin_tabelas',
+    'action_administracao',
     'cadastroUsuario',
     'listarUsuario',
     'editarUsuario',
@@ -55,6 +56,7 @@ return [
     'auditoria_alarmes',
     'auditoria_painel',
     'notificacoes',
+    'action_notificacoes',
     'relatorio_diario',
     'action_relatorio_diario',
 
