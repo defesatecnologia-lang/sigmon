@@ -1,6 +1,7 @@
 import { CLASSIFICACAO_MAP } from './utils/classificacao-endereco';
 import { initAutocomplete, AutocompleteItem } from './utils/autocomplete-utils';
 import { limparContaInvalida, marcarContaInvalida, validarFormatoConta } from './utils/alarme-conta-field';
+import type { SuccessModalAction } from './utils/showSuccessModal';
 
 export class CadastroCamera {
     form!: HTMLFormElement;
@@ -749,40 +750,56 @@ export class CadastroCamera {
             if (resultado.success === true) {
                 this.savedEquipmentId = resultado.data?.resource?.camera_id || null;
 
-                if (this.savedEquipmentId) {
-                    const anexosSection = document.getElementById('anexosSection');
-                    if (anexosSection) {
-                        anexosSection.classList.add('anexos-section-visible');
-                        const list = anexosSection.querySelector('.anexos-list');
-                        if (list) list.setAttribute('data-equipamento-id', this.savedEquipmentId);
-                        if (window.initAnexoSection) {
-                            window.initAnexoSection(anexosSection);
-                        }
-                        anexosSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
+                // O popup encerra o fluxo em 1 clique; anexar imagens fica opcional.
+                const actions: SuccessModalAction[] = [{
+                    label: 'Finalizar',
+                    icon: 'fa-check',
+                    variant: 'success',
+                    onClick: () => this.handleFinalizar()
+                }];
+                if (this.savedEquipmentId && document.getElementById('anexosSection')) {
+                    actions.push({
+                        label: 'Anexar imagens',
+                        icon: 'fa-paperclip',
+                        variant: 'outline-primary',
+                        onClick: () => this.revelarAnexos()
+                    });
                 }
 
+                const mensagemSucesso = resultado.data?.resource?.message || 'Câmera cadastrada com sucesso.';
                 if (typeof window.showSuccessModal === 'function') {
-                    window.showSuccessModal('Cadastro Realizado!', resultado.data?.resource?.message || 'Câmera cadastrada com sucesso.');
+                    window.showSuccessModal('Cadastro Realizado!', mensagemSucesso, actions);
                 } else {
-                    window.showToast(resultado.data?.resource?.message || 'Câmera cadastrada com sucesso!', 'success');
+                    window.showToast(mensagemSucesso, 'success');
                 }
-                window.showToast(`Agora você pode anexar imagens se desejar.`, "success");
 
                 this.btnSubmit.disabled = true;
                 this.btnSubmit.innerHTML = `
                     <i class="fas fa-check-circle me-2"></i>Salvo
                 `;
-
-                if (this.btnFinalizar) {
-                    this.btnFinalizar.classList.remove('d-none');
-                }
             }
         } catch (error) {
             handleApiError(error, 'Erro de conexão com o servidor. Verifique sua rede.');
         } finally {
             this.showLoading(false);
         }
+    }
+
+    revelarAnexos(): void {
+        if (!this.savedEquipmentId) return;
+        const anexosSection = document.getElementById('anexosSection');
+        if (!anexosSection) return;
+
+        anexosSection.classList.add('anexos-section-visible');
+        const list = anexosSection.querySelector('.anexos-list');
+        if (list) list.setAttribute('data-equipamento-id', this.savedEquipmentId);
+        if (window.initAnexoSection) {
+            window.initAnexoSection(anexosSection);
+        }
+
+        this.btnFinalizar?.classList.remove('d-none');
+
+        anexosSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     handleFinalizar(): void {
@@ -816,7 +833,7 @@ export class CadastroCamera {
 
         this.savedEquipmentId = null;
 
-        window.showSuccessModal('Cadastro Finalizado!', 'O cadastro da câmera foi concluído com sucesso.');
+        window.showToast('Cadastro concluído! Você já pode cadastrar uma nova câmera.', 'success');
 
         const firstField = this.form.querySelector('input:not([type="hidden"]), select') as HTMLElement;
         if (firstField) {

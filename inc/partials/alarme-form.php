@@ -148,15 +148,22 @@ $isEdit = $modo === 'editar';
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Modelo da Central</label>
-                    <select name="modelo_alarme_id" class="form-select">
-                        <option value="">Selecione um modelo...</option>
-                        <?php
-                        $modelosList = $lookup->getModelosAlarmes();
-                        foreach ($modelosList as $m) {
-                            echo '<option value="' . (int)$m->id . '">' . htmlspecialchars($m->nome, ENT_QUOTES, 'UTF-8') . '</option>';
-                        }
-                        ?>
-                    </select>
+                    <div class="input-group">
+                        <select name="modelo_alarme_id" class="form-select">
+                            <option value="">Selecione um modelo...</option>
+                            <?php
+                            $modelosList = $lookup->getModelosAlarmes();
+                            foreach ($modelosList as $m) {
+                                echo '<option value="' . (int)$m->id . '">' . htmlspecialchars($m->nome, ENT_QUOTES, 'UTF-8') . '</option>';
+                            }
+                            ?>
+                        </select>
+                        <button type="button" class="btn btn-outline-secondary" id="btnNovoModeloAlarme"
+                            title="Cadastrar novo modelo de central" aria-label="Cadastrar novo modelo de central">
+                            <i class="fas fa-plus" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="form-text">Nao encontrou o modelo? Clique no <i class="fas fa-plus" aria-hidden="true"></i> para cadastrar.</div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Quantidade Repetidor</label>

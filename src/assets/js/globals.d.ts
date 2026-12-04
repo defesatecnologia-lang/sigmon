@@ -38,7 +38,7 @@ type AlarmeOption = import('./api/types').AlarmeOption;
 declare function fetchWithTimeout(input: RequestInfo | URL, init?: RequestInit, timeout?: number): Promise<Response>;
 declare function showToast(message: string, type?: 'success' | 'danger' | 'warning' | 'info'): void;
 declare function showConfirm(title: string, htmlContent: string, confirmText?: string): Promise<boolean>;
-declare function showSuccessModal(title?: string, message?: string): void;
+declare function showSuccessModal(title?: string, message?: string, actions?: import('./utils/showSuccessModal').SuccessModalAction[]): void;
 declare function showErrorModal(title?: string, message?: string): void;
 declare function showMessage(type: string, text: string): void;
 declare function clearMessage(): void;
@@ -87,7 +87,7 @@ interface Window {
   loadAnexos: (container: HTMLElement) => void;
   debounce: <T extends (...args: unknown[]) => unknown>(func: T, wait: number) => T & { cancel: () => void; flush: () => void };
   throttle: <T extends (...args: unknown[]) => unknown>(func: T, limit: number) => (...args: unknown[]) => void;
-  showSuccessModal: (title?: string, message?: string) => void;
+  showSuccessModal: (title?: string, message?: string, actions?: import('./utils/showSuccessModal').SuccessModalAction[]) => void;
   showErrorModal: (title?: string, message?: string) => void;
 
   // Shared maintenance utilities

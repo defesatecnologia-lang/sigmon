@@ -2,6 +2,8 @@ import { initAutocomplete, type AutocompleteItem } from './utils/autocomplete-ut
 import { preencherCamposLocal } from './utils/alarme-local-fill';
 import { limparContaInvalida, marcarContaInvalida } from './utils/alarme-conta-field';
 import { initMacMask } from './utils/mac-mask';
+import { initNovoModeloAlarme } from './utils/modelo-alarme-modal';
+import type { SuccessModalAction } from './utils/showSuccessModal';
 
 (function (): void {
   let formDirty = false;
@@ -87,11 +89,21 @@ import { initMacMask } from './utils/mac-mask';
     });
   }
 
-  function resetForm(): void {
+  function atualizarContadores(scope: HTMLElement): void {
+    scope.querySelectorAll<HTMLElement>('.char-counter[data-target]').forEach((el) => {
+      const target = document.querySelector(el.getAttribute('data-target') || '');
+      if (!target) return;
+      target.textContent = String((el as unknown as HTMLTextAreaElement).value.length);
+    });
+  }
+
+  function finalizarCadastro(): void {
     const form = document.getElementById('formCadastroAlarme') as HTMLFormElement;
     if (!form) return;
     form.reset();
     form.classList.remove('was-validated');
+    form.querySelectorAll('.is-valid, .is-invalid').forEach((el) => el.classList.remove('is-valid', 'is-invalid'));
+    atualizarContadores(form);
     formDirty = false;
 
     const btn = document.getElementById('btnSubmit') as HTMLButtonElement;
@@ -116,7 +128,30 @@ import { initMacMask } from './utils/mac-mask';
 
     savedAlarmeId = null;
 
-    window.showSuccessModal('Cadastro Finalizado!', 'O cadastro do alarme foi concluído com sucesso.');
+    window.showToast('Cadastro concluído! Você já pode cadastrar um novo alarme.', 'success');
+
+    const firstField = form.querySelector('input:not([type="hidden"]), select') as HTMLElement | null;
+    if (firstField) {
+      firstField.focus();
+      firstField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  function revelarAnexos(): void {
+    if (!savedAlarmeId) return;
+    const anexosSection = document.getElementById('anexosSection');
+    if (!anexosSection) return;
+
+    anexosSection.classList.add('anexos-section-visible');
+    const list = anexosSection.querySelector('.anexos-list');
+    if (list) list.setAttribute('data-alarme-id', savedAlarmeId);
+    if (window.initAnexoSection) {
+      window.initAnexoSection(anexosSection);
+    }
+
+    document.getElementById('btnFinalizar')?.classList.remove('d-none');
+
+    anexosSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   async function handleSubmit(event: Event): Promise<void> {
@@ -164,29 +199,26 @@ import { initMacMask } from './utils/mac-mask';
       savedAlarmeId = result.data?.resource?.alarme_id;
 
       const alarmMsg = result.data?.resource?.message || 'Alarme cadastrado com sucesso!';
-      window.showSuccessModal('Cadastro Realizado!', alarmMsg);
-      window.showToast('Agora você pode anexar imagens se desejar.', 'success');
 
-      if (savedAlarmeId) {
-        const anexosSection = document.getElementById('anexosSection');
-        if (anexosSection) {
-          anexosSection.classList.add('anexos-section-visible');
-          const list = anexosSection.querySelector('.anexos-list');
-          if (list) list.setAttribute('data-alarme-id', savedAlarmeId);
-          if (window.initAnexoSection) {
-            window.initAnexoSection(anexosSection);
-          }
-          anexosSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
+      // O popup encerra o fluxo em 1 clique; anexar imagens fica opcional.
+      const actions: SuccessModalAction[] = [{
+        label: 'Finalizar',
+        icon: 'fa-check',
+        variant: 'success',
+        onClick: () => finalizarCadastro()
+      }];
+      if (savedAlarmeId && document.getElementById('anexosSection')) {
+        actions.push({
+          label: 'Anexar imagens',
+          icon: 'fa-paperclip',
+          variant: 'outline-primary',
+          onClick: () => revelarAnexos()
+        });
       }
+      window.showSuccessModal('Cadastro Realizado!', alarmMsg, actions);
 
       btn.disabled = true;
       btn.innerHTML = '<i class="fas fa-check-circle me-1"></i>Salvo';
-
-      const btnFinalizar = document.getElementById('btnFinalizar');
-      if (btnFinalizar) {
-        btnFinalizar.classList.remove('d-none');
-      }
     } catch (error) {
       handleApiError(error, 'Erro ao cadastrar alarme.');
       btn.disabled = false;
@@ -207,8 +239,9 @@ import { initMacMask } from './utils/mac-mask';
     setupBeforeUnload();
     setupLocalAutocomplete();
     initMacMask(form);
+    initNovoModeloAlarme();
     form.addEventListener('submit', handleSubmit);
-    document.getElementById('btnFinalizar')?.addEventListener('click', resetForm);
+    document.getElementById('btnFinalizar')?.addEventListener('click', finalizarCadastro);
   }
 
   if (document.readyState === 'loading') {

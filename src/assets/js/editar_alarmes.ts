@@ -2,6 +2,7 @@ import { escapeHtml } from './utils/html';
 import { initAutocomplete, type AutocompleteItem } from './utils/autocomplete-utils';
 import { preencherCamposLocal } from './utils/alarme-local-fill';
 import { initMacMask } from './utils/mac-mask';
+import { initNovoModeloAlarme } from './utils/modelo-alarme-modal';
 
 (function (): void {
   let alarmes: Array<Record<string, unknown>> = [];
@@ -205,6 +206,7 @@ import { initMacMask } from './utils/mac-mask';
     setupBeforeUnload();
     setupLocalAutocomplete();
     initMacMask(form);
+    initNovoModeloAlarme();
 
     try {
       await loadAlarmes();

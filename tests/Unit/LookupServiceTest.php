@@ -172,4 +172,53 @@ class LookupServiceTest extends TestCase
 
         $this->assertCount(1, $result);
     }
+
+    public function testCriarModeloAlarmeNormalizaERetornaId(): void
+    {
+        $this->dbMock->method('query')
+            ->willReturn(['status' => 'success', 'data' => []]);
+        $this->dbMock->method('lastInsertId')->willReturn('42');
+
+        $svc = new \App\Services\LookupService($this->dbMock);
+        $result = $svc->criarModeloAlarme('  intelbras amt 6000 ');
+
+        $this->assertSame(['id' => 42, 'nome' => 'INTELBRAS AMT 6000'], $result);
+    }
+
+    public function testCriarModeloAlarmeRecuperaIdViaRecheckQuandoLastInsertIdFalha(): void
+    {
+        $this->dbMock->method('query')
+            ->willReturnCallback(function ($sql) {
+                if (str_contains($sql, 'INSERT INTO')) {
+                    return ['status' => 'success', 'data' => []];
+                }
+                // Recheck SELECT id ... WHERE nome = ?
+                return ['status' => 'success', 'data' => [(object)['id' => 9]]];
+            });
+        $this->dbMock->method('lastInsertId')->willReturn(false);
+
+        $svc = new \App\Services\LookupService($this->dbMock);
+        $result = $svc->criarModeloAlarme('MODELO RECHECK');
+
+        $this->assertSame(['id' => 9, 'nome' => 'MODELO RECHECK'], $result);
+    }
+
+    public function testCriarModeloAlarmeRejeitaNomeCurto(): void
+    {
+        $svc = new \App\Services\LookupService($this->dbMock);
+
+        $this->expectException(\App\Exception\ServiceException::class);
+        $svc->criarModeloAlarme('A');
+    }
+
+    public function testCriarModeloAlarmeLancaExcecaoEmErroDeBanco(): void
+    {
+        $this->dbMock->method('query')
+            ->willReturn(['status' => 'error', 'data' => []]);
+
+        $svc = new \App\Services\LookupService($this->dbMock);
+
+        $this->expectException(\RuntimeException::class);
+        $svc->criarModeloAlarme('MODELO VALIDO');
+    }
 }
