@@ -8,7 +8,8 @@ describe('Edição de câmeras — conta de alarme inválida', () => {
     beforeEach(async () => {
         document.body.innerHTML = `
             <select id="cameraSelector"></select>
-            <input type="text" id="filtroBuscaCamera">
+            <input type="text" id="filtroLocalCamera">
+            <input type="text" id="filtroIpCamera">
             <button type="button" id="btnBuscarCamera"></button>
             <form id="formEditarCamera">
                 <select id="marcaSelect"></select>

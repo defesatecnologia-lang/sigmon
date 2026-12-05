@@ -35,13 +35,22 @@ try {
                     <div class="section-title"><i class="fas fa-search"></i><span>Selecionar camera</span></div>
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label for="filtroBuscaCamera" class="form-label">Buscar camera</label>
-                            <div class="input-group">
-                                <input type="text" id="filtroBuscaCamera" class="form-control"
-                                    placeholder="Local, IP ou tipo de câmera...">
-                                <button type="button" class="btn btn-outline-primary" id="btnBuscarCamera">
-                                    <i class="fas fa-search"></i>
-                                </button>
+                            <label class="form-label">Buscar camera</label>
+                            <div class="row g-2">
+                                <div class="col-7">
+                                    <label for="filtroLocalCamera" class="form-label small mb-1 text-muted">Nome/Local</label>
+                                    <input type="text" id="filtroLocalCamera" class="form-control"
+                                        placeholder="Local, modelo ou tipo...">
+                                </div>
+                                <div class="col-5">
+                                    <label for="filtroIpCamera" class="form-label small mb-1 text-muted">IP</label>
+                                    <input type="text" id="filtroIpCamera" class="form-control" placeholder="IP">
+                                </div>
+                                <div class="col-12 d-grid">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" id="btnBuscarCamera">
+                                        <i class="fas fa-search me-1"></i>Buscar camera
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <div class="col-md-8">
