@@ -4,4 +4,5 @@ import '../utils/ui-utils';
 import '../utils/ui/ErrorHandler';
 import '../utils/ui/LoadingManager';
 import '../shared/manutencao-utils';
+import '../utils/file-upload';
 import '../manutencao_alarmes';

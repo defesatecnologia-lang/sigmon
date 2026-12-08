@@ -388,6 +388,18 @@
       if (!result.success) throw new Error(result.error || 'Erro ao registrar manutenção.');
 
       showMessage('success', 'Manutenção registrada com sucesso.');
+      const manutencaoId = (document.getElementById('os_id') as HTMLInputElement).value;
+      if (manutencaoId) {
+        const secao = document.getElementById('secaoAnexosManutencao');
+        const listEl = secao && secao.querySelector('.anexos-list');
+        if (listEl) {
+          listEl.setAttribute('data-manutencao-alarme-id', manutencaoId);
+          secao.classList.remove('d-none');
+          secao.classList.add('anexos-section-visible');
+          if (typeof window.initAnexoSection === 'function') window.initAnexoSection(secao);
+          secao.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
       document.getElementById('btnSalvarManutencao')!.setAttribute('disabled', 'true');
       document.getElementById('btnFinalizarManutencao')?.classList.remove('d-none');
       state.alarmeSelecionada = '';
@@ -417,6 +429,16 @@
     (document.querySelector('#formManutencaoAlarme button[type="submit"]') as HTMLElement).textContent = 'Registrar Manutenção';
     (document.getElementById('btnSalvarManutencao') as HTMLButtonElement).disabled = false;
     document.getElementById('btnFinalizarManutencao')?.classList.add('d-none');
+    const secaoAnexos = document.getElementById('secaoAnexosManutencao');
+    if (secaoAnexos) {
+      secaoAnexos.classList.add('d-none');
+      secaoAnexos.classList.remove('anexos-section-visible');
+      const listEl = secaoAnexos.querySelector('.anexos-list');
+      if (listEl) {
+        listEl.innerHTML = '';
+        listEl.removeAttribute('data-manutencao-alarme-id');
+      }
+    }
     clearMessage();
   }
 
