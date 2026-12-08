@@ -217,7 +217,17 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
           onClick: () => revelarAnexos()
         });
       }
-      window.showSuccessModal('Cadastro Realizado!', alarmMsg, actions);
+      if (typeof window.showSuccessModal === 'function') {
+        window.showSuccessModal('Cadastro Realizado!', alarmMsg, actions);
+      } else {
+        window.showToast(alarmMsg, 'success');
+        // Sem modal: revela acoes diretamente para nao travar o usuario.
+        if (savedAlarmeId && document.getElementById('anexosSection')) {
+          revelarAnexos();
+        } else {
+          finalizarCadastro();
+        }
+      }
 
       btn.disabled = true;
       btn.innerHTML = '<i class="fas fa-check-circle me-1"></i>Salvo';
