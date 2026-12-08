@@ -25,13 +25,22 @@ requererAcesso('user');
         <div class="card-body">
             <form id="formCriarOs" class="row g-3" novalidate>
                 <div class="col-md-4">
-                    <label for="equipamento_id_os" class="form-label">Câmera</label>
-                    <div class="input-group mb-4">
-                        <input type="text" id="filtroCamera" class="form-control" placeholder="Digite IP ou local da câmera...">
-                        <button type="button" class="btn btn-outline-primary" id="btnBuscarCameraLista">
-                            <i class="fas fa-search"></i>
-                        </button>
+                    <div class="row g-2">
+                        <div class="col-7">
+                            <label for="filtroLocalCamera" class="form-label small mb-1">Nome/Local</label>
+                            <input type="text" id="filtroLocalCamera" class="form-control" placeholder="Nome do local...">
+                        </div>
+                        <div class="col-5">
+                            <label for="filtroIpCamera" class="form-label small mb-1">IP</label>
+                            <input type="text" id="filtroIpCamera" class="form-control" placeholder="IP">
+                        </div>
+                        <div class="col-12 d-grid">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="btnBuscarCameraLista">
+                                <i class="fas fa-search me-1"></i>Buscar câmera
+                            </button>
+                        </div>
                     </div>
+                    <label for="equipamento_id_os" class="form-label mt-2">Câmera</label>
                     <select id="equipamento_id_os" name="equipamento_id_os" class="form-select" required>
                         <option value="">Selecione uma câmera...</option>
                     </select>

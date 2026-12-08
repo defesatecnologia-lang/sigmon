@@ -32,13 +32,22 @@ requererAcesso('user');
         <div class="card-body" id="novaOsBody">
             <form id="formCriarOs" class="row g-3" novalidate>
                 <div class="col-md-4">
-                    <label for="equipamento_id_os" class="form-label">Alarme Conta</label>
-                    <div class="input-group mb-4">
-                        <input type="text" id="filtroAlarmeOs" class="form-control" placeholder="Buscar alarme...">
-                        <button type="button" class="btn btn-outline-primary" id="btnBuscarAlarmeLista">
-                            <i class="fas fa-search"></i>
-                        </button>
+                    <div class="row g-2">
+                        <div class="col-7">
+                            <label for="filtroNomeOs" class="form-label small mb-1">Nome/Local</label>
+                            <input type="text" id="filtroNomeOs" class="form-control" placeholder="Nome do local...">
+                        </div>
+                        <div class="col-5">
+                            <label for="filtroContaOs" class="form-label small mb-1">Conta</label>
+                            <input type="number" id="filtroContaOs" class="form-control" placeholder="Conta">
+                        </div>
+                        <div class="col-12 d-grid">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="btnBuscarAlarmeLista">
+                                <i class="fas fa-search me-1"></i>Buscar alarme
+                            </button>
+                        </div>
                     </div>
+                    <label for="equipamento_id_os" class="form-label mt-2">Alarme</label>
                     <select id="equipamento_id_os" name="equipamento_id_os" class="form-select" required>
                         <option value="">Selecione um alarme...</option>
                     </select>
