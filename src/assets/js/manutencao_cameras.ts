@@ -133,6 +133,66 @@
     }
   }
 
+  /**
+   * Busca da camera na criacao da Ordem de Servico.
+   *
+   * Dois filtros independentes, no mesmo padrao da tela de alarmes:
+   *   - Nome/Local -> api_cameras?nome= (busca parcial em local/modelo/secretaria)
+   *   - IP         -> api_cameras?ip= (exato quando e um IP valido, prefixo caso contrario)
+   * Com 1 resultado a camera ja e selecionada (preenchendo local/endereco);
+   * com nenhum, avisa o usuario. Sem filtro, recarrega a lista recente.
+   */
+  async function buscarCameraOs(): Promise<void> {
+    const ip = (document.getElementById('filtroIpCamera') as HTMLInputElement | null)?.value.trim() || '';
+    const nome = (document.getElementById('filtroLocalCamera') as HTMLInputElement | null)?.value.trim() || '';
+
+    if (!ip && !nome) {
+      try { await loadCameraOptions(''); } catch (error) { showMessage('danger', 'Erro ao carregar cameras: ' + (error as Error).message); }
+      return;
+    }
+
+    clearMessage();
+    state.cameraBusca = '';
+    const select = document.getElementById('equipamento_id_os') as HTMLSelectElement | null;
+    if (!select) return;
+    select.innerHTML = '<option value="">Buscando cameras...</option>';
+
+    try {
+      const qs = new URLSearchParams();
+      qs.set('page_num', '1');
+      qs.set('per_page', '50');
+      qs.set('excluir_manutencao', '1');
+      if (ip) qs.set('ip', ip);
+      if (nome) qs.set('nome', nome);
+
+      const response = await fetchWithTimeout(`${getApiBase()}api_cameras&${qs.toString()}`, {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+      if (!response.ok) throw new Error('Erro ao buscar cameras');
+      const payload = await response.json() as ApiResponse<Array<Record<string, unknown>>>;
+      if (!payload.success) throw new Error(payload.error || 'Erro ao buscar cameras');
+
+      const list = Array.isArray(payload.data) ? payload.data : [];
+      renderCameras(list);
+
+      if (list.length === 0) {
+        showMessage('warning', nome
+          ? 'Nenhuma camera encontrada para o nome/local informado.'
+          : 'Nenhuma camera encontrada para o IP informado.');
+      } else if (list.length === 1) {
+        const selectId = String((list[0] as Record<string, unknown>).id);
+        select.value = selectId;
+        select.dispatchEvent(new Event('change'));
+      }
+    } catch (e) {
+      console.error('Erro ao buscar cameras:', e);
+      select.innerHTML = '<option value="">Erro ao carregar cameras</option>';
+      showMessage('danger', 'Erro ao buscar cameras: ' + (e as Error).message);
+    }
+  }
+
   function renderHistorico(historico: Array<Record<string, unknown>>, pagination: Record<string, unknown>) {
     const tbody = document.getElementById('historicoManutencaoBody');
     const resumo = document.getElementById('resumoHistorico');
@@ -676,39 +736,19 @@
     (document.getElementById('formCriarOs') as HTMLFormElement | null)?.addEventListener('submit', salvarOrdemServico);
     (document.getElementById('formManutencaoCamera') as HTMLFormElement).addEventListener('submit', salvarManutencao);
 
-    const btnBuscarCameraLista = document.getElementById('btnBuscarCameraLista') as HTMLButtonElement | null;
-    const filtroCamera = document.getElementById('filtroCamera') as HTMLInputElement | null;
-    if (btnBuscarCameraLista && filtroCamera) {
-      let debounceTimer: ReturnType<typeof setTimeout>;
-
-      const searchCameras = async (term: string) => {
-        clearMessage();
-        state.cameraBusca = term;
-        await loadCameraOptions(term);
-        const select = document.getElementById('equipamento_id_os') as HTMLSelectElement | null;
-        if (!select) return;
-        const options = Array.from(select.options).filter(o => o.value !== '');
-        if (options.length === 0 && term) showMessage('warning', `Nenhuma câmera encontrada para "${term}".`);
-        else if (options.length === 1) { select.value = options[0].value; select.dispatchEvent(new Event('change')); }
-      };
-
-      btnBuscarCameraLista.addEventListener('click', async () => {
-        const term = String(filtroCamera.value || '').trim();
-        clearTimeout(debounceTimer);
-        await searchCameras(term);
+    // Busca da camera na OS: dois filtros (Nome/Local e IP) e Enter em
+    // qualquer um deles dispara a busca, como na tela de alarmes.
+    (document.getElementById('btnBuscarCameraLista') as HTMLButtonElement | null)?.addEventListener('click', () => {
+      buscarCameraOs();
+    });
+    ['filtroLocalCamera', 'filtroIpCamera'].forEach((id) => {
+      (document.getElementById(id) as HTMLInputElement | null)?.addEventListener('keydown', (event: KeyboardEvent) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          buscarCameraOs();
+        }
       });
-      filtroCamera.addEventListener('keydown', async (event) => {
-        if (event.key !== 'Enter') return;
-        event.preventDefault();
-        clearTimeout(debounceTimer);
-        await searchCameras(String(filtroCamera.value || '').trim());
-      });
-      filtroCamera.addEventListener('input', () => {
-        clearTimeout(debounceTimer);
-        const term = String(filtroCamera.value || '').trim();
-        debounceTimer = setTimeout(() => searchCameras(term), 300);
-      });
-    }
+    });
 
     (document.getElementById('btnLimparFormulario') as HTMLButtonElement | null)?.addEventListener('click', () => {
       (document.getElementById('formManutencaoCamera') as HTMLFormElement).reset();

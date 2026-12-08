@@ -43,10 +43,27 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # em conjunto quando uma nova versao 1.30 for publicada.
 ARG NGINX_VERSION=1.30.8
 
+# Dependencias EXCLUSIVAS de build das extensoes PHP (headers e libs -dev).
+# Sao instaladas e removidas na mesma camada: na imagem final ficam apenas as
+# bibliotecas de runtime (libssl3t64, libzip4, libcurl4t64...), que ja vem na
+# imagem base. Antes libssl-dev e os demais -dev permaneciam na imagem e
+# respondiam por 26 dos 52 alertas de OpenSSL do Trivy.
+ARG PHP_BUILD_DEPS="libpng-dev libzip-dev libonig-dev libxml2-dev libcurl4-openssl-dev pkg-config libssl-dev"
+
+# Invalida o cache da camada do apt quando o CI passa um novo valor (a semana
+# ISO de build). Sem isso o BuildKit reutilizava a camada antiga e o
+# apt-get upgrade nunca via as atualizacoes de seguranca publicadas depois —
+# foi o que manteve o openssl 3.5.9-1~deb13u1 (com CVEs abertos) na imagem.
+# O ARG e referenciado no RUN abaixo (echo), pois um ARG declarado e nao usado
+# pode nao invalidar o cache no BuildKit.
+# Build local: docker build nao passa nada e o default 'dev' e usado.
+ARG APT_REFRESH=dev
+
 # apt-get upgrade aplica atualizacoes de seguranca dos pacotes ja presentes na
 # imagem base (ex.: linux-libc-dev), evitando CVEs abertos no Trivy image scan.
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
+RUN echo "[build] apt cache refresh: ${APT_REFRESH}" \
+    && apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
         curl gnupg2 ca-certificates \
     && mkdir -p /root/.gnupg && chmod 700 /root/.gnupg \
     && curl -fsSL https://nginx.org/keys/nginx_signing.key \
@@ -60,16 +77,23 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
         > /etc/apt/preferences.d/99nginx \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-        nginx openssl libpng-dev libzip-dev libonig-dev \
-        libxml2-dev libcurl4-openssl-dev pkg-config libssl-dev \
-        locales \
+        nginx openssl locales \
     && test "$(nginx -v 2>&1 | sed -n 's|.*nginx/\([0-9.]*\).*|\1|p')" = "$NGINX_VERSION" \
     && sed -i 's/# pt_BR.UTF-8/pt_BR.UTF-8/' /etc/locale.gen \
     && locale-gen pt_BR.UTF-8 \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends $PHP_BUILD_DEPS \
     && docker-php-ext-install pdo_mysql mbstring zip gd xml curl \
     && pecl install apcu && docker-php-ext-enable apcu \
+    && apt-get purge -y $PHP_BUILD_DEPS \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+#
+# Nota: openssl-provider-legacy nao pode ser removido — libssl3t64 tem
+# "Depends: openssl-provider-legacy", e purge-lo arrastaria a libssl3t64
+# (quebrando o TLS do nginx e do curl). Ele fica na imagem na versao corrigida;
+# os 13 alertas de CVE associados ao pacote saem pela atualizacao do
+# apt-get upgrade, nao pela remocao.
 
 # O repo nginx.org nao publica modulo Brotli pronto e o pacote Debian
 # (libnginx-mod-http-brotli-static) e incompativel com a ABI do nginx 1.30.

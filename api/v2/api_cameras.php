@@ -12,6 +12,10 @@ try {
     $validator->validate([
         'id' => 'numeric|min:0',
         'busca' => 'string|max:100',
+        // Filtros separados (tela de OS de cameras): um campo para IP e outro
+        // para nome do local, no mesmo padrao de api_alarmes (nome/conta).
+        'ip' => 'string|max:45',
+        'nome' => 'string|max:100',
         'excluir_manutencao' => 'string|max:5',
         'page_num' => 'numeric|min:1',
         'per_page' => 'numeric|min:1|max:200',
@@ -26,6 +30,8 @@ try {
 
     $id = max(0, (int)($_GET['id'] ?? 0));
     $busca = trim((string)($_GET['busca'] ?? ''));
+    $filtroIp = trim((string)($_GET['ip'] ?? ''));
+    $filtroNome = trim((string)($_GET['nome'] ?? ''));
 
     $status = trim($_GET['status'] ?? '');
     $modeloId = (int)($_GET['modelo_id'] ?? 0);
@@ -103,6 +109,30 @@ try {
         $params[':status'] = strtoupper($status);
     }
 
+    // IP: match exato quando o valor e um IP valido; prefixo (LIKE) quando o
+    // usuario ainda esta digitando ("10.0.").
+    if ($filtroIp !== '') {
+        $ipLikeSafe = str_replace(['%', '_'], ['\%', '\_'], $filtroIp);
+        if (filter_var($filtroIp, FILTER_VALIDATE_IP)) {
+            if (filter_var($filtroIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                $whereParts[] = 'INET_ATON(e.ip) = INET_ATON(:filtro_ip)';
+            } else {
+                $whereParts[] = 'e.ip = :filtro_ip';
+            }
+            $params[':filtro_ip'] = $filtroIp;
+        } else {
+            $whereParts[] = 'e.ip LIKE :filtro_ip_like';
+            $params[':filtro_ip_like'] = '%' . $ipLikeSafe . '%';
+        }
+    }
+
+    // Nome do local (ou modelo/secretaria) — busca parcial.
+    if ($filtroNome !== '') {
+        $nomeLikeSafe = str_replace(['%', '_'], ['\%', '\_'], $filtroNome);
+        $whereParts[] = '(l.nome LIKE :filtro_nome OR cm.nome LIKE :filtro_nome OR sec.nome LIKE :filtro_nome)';
+        $params[':filtro_nome'] = '%' . $nomeLikeSafe . '%';
+    }
+
     if ($modeloId > 0) {
         $whereParts[] = 'e.modelo_id = :modelo_id';
         $params[':modelo_id'] = $modeloId;
@@ -117,7 +147,7 @@ try {
         'cameras',
         (string)($usuarioSecretariaId ?? 0),
         resolveUserAccessLevel($_SESSION['usuario'] ?? null),
-        $id, $busca, $status, $modeloId, $localId,
+        $id, $busca, $filtroIp, $filtroNome, $status, $modeloId, $localId,
         $excluirManutencao ? '1' : '0',
         $page, $perPage,
     ];
@@ -156,9 +186,16 @@ try {
         {$whereSql}
     ";
 
+    // A contagem precisa dos mesmos joins referenciados no WHERE (busca por nome
+    // de local/modelo/secretaria usa l/cm/sec). Sem eles a contagem quebrava
+    // com "Unknown column" e a busca por nome nao retornava nada. Todos os
+    // tres joins sao N:1 a partir de equipamentos (nao multiplicam linhas).
     $countBaseFrom = "
         FROM equipamentos e
         LEFT JOIN status s ON e.status_id = s.id
+        LEFT JOIN locais l ON e.local_id = l.id
+        LEFT JOIN secretarias sec ON e.secretaria_id = sec.id
+        LEFT JOIN catalogo_modelos cm ON e.modelo_id = cm.id
         {$whereSql}
     ";
 

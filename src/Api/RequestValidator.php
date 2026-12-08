@@ -36,6 +36,13 @@ class RequestValidator
     private array $customMessages = [];
     private array $customValidators = [];
 
+    /**
+     * true quando o campo validado e declarado 'numeric'/'int'.
+     * min/max medem VALOR nesse caso e CARACTERES nos demais — ver
+     * validateMin()/validateMax().
+     */
+    private bool $currentFieldIsNumeric = false;
+
     // Aliases para tipos de dados
     private array $typeAliases = [
         'str' => 'string',
@@ -88,6 +95,11 @@ class RequestValidator
         if (!$isRequired && ($value === null || $value === '')) {
             return;
         }
+
+        // min/max comparam valor numerico em campos declarados 'numeric'/'int'
+        // e tamanho em caracteres nos campos textuais.
+        $this->currentFieldIsNumeric = in_array('numeric', $rules, true)
+            || in_array('int', $rules, true);
 
         foreach ($rules as $rule) {
             if (!$this->applyRule($field, $value, $rule)) {
@@ -294,7 +306,16 @@ class RequestValidator
     }
 
     /**
-     * Comprimento mínimo
+     * Comprimento mínimo / valor mínimo
+     *
+     * Em campo declarado 'numeric'/'int' (ou quando o valor chega como numero
+     * de verdade, ex.: payload JSON) compara o VALOR. Nos demais, mede
+     * CARACTERES.
+     *
+     * Regressao: is_numeric() sem olhar a regra tratava a string "12345" como
+     * numero e reprovava min:100/max:100 em buscas textuais — digitar uma conta
+     * de alarme no filtro da ordem de servico fazia api_alarmes responder 422
+     * e o select mostrava "Erro ao carregar alarmes".
      */
     private function validateMin(string $field, $value, array $params = []): bool
     {
@@ -303,7 +324,7 @@ class RequestValidator
         }
         $min = (int)$params[0];
 
-        if (is_numeric($value)) {
+        if (($this->currentFieldIsNumeric || is_int($value) || is_float($value)) && is_numeric($value)) {
             return $value >= $min;
         }
 
@@ -311,7 +332,10 @@ class RequestValidator
     }
 
     /**
-     * Comprimento máximo
+     * Comprimento máximo / valor máximo
+     *
+     * Mesma regra de validateMin(): valor em campos numericos, caracteres nos
+     * textuais.
      */
     private function validateMax(string $field, $value, array $params = []): bool
     {
@@ -320,7 +344,7 @@ class RequestValidator
         }
         $max = (int)$params[0];
 
-        if (is_numeric($value)) {
+        if (($this->currentFieldIsNumeric || is_int($value) || is_float($value)) && is_numeric($value)) {
             return $value <= $max;
         }
 

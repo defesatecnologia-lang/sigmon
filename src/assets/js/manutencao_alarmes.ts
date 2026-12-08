@@ -100,13 +100,75 @@
     }
   }
 
+  /**
+   * Busca do alarme na criacao da Ordem de Servico.
+   *
+   * Dois filtros independentes, no mesmo padrao da tela de edicao de alarme:
+   *   - Nome/Local -> api_alarmes?nome= (busca parcial em local/endereco)
+   *   - Conta      -> api_alarmes?conta= (match exato, indexado)
+   * Com 1 resultado o alarme ja e selecionado (preenchendo local/endereco);
+   * com nenhum, avisa o usuario. Sem filtro, recarrega a lista recente.
+   */
+  async function buscarAlarmeOs(): Promise<void> {
+    const nome = (document.getElementById('filtroNomeOs') as HTMLInputElement | null)?.value.trim() || '';
+    const conta = (document.getElementById('filtroContaOs') as HTMLInputElement | null)?.value.trim() || '';
+
+    if (!nome && !conta) {
+      try { await loadAlarmeOptions('', 'equipamento_id_os'); } catch (error) { showMessage('danger', 'Erro ao carregar alarmes: ' + (error as Error).message); }
+      return;
+    }
+
+    const select = document.getElementById('equipamento_id_os') as HTMLSelectElement | null;
+    if (!select) return;
+
+    const loading = loadingManager.showElement(select, 'Buscando alarmes...');
+    select.innerHTML = '<option value="">Buscando alarmes...</option>';
+
+    try {
+      const qs = new URLSearchParams();
+      qs.set('page_num', '1');
+      qs.set('per_page', '50');
+      if (nome) qs.set('nome', nome);
+      if (conta) qs.set('conta', conta);
+
+      const response = await fetchWithTimeout(`${getApiBase()}api_alarmes&${qs.toString()}`, {
+        headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store'
+      });
+      if (!response.ok) throw new Error('Erro ao buscar alarmes');
+      const payload = await response.json() as ApiResponse<Array<Record<string, unknown>>>;
+      if (!payload.success) throw new Error(payload.error || 'Erro ao buscar alarmes');
+
+      const list = Array.isArray(payload.data) ? payload.data : [];
+      renderAlarmes(list, ['equipamento_id_os']);
+
+      if (list.length === 0) {
+        showMessage('warning', nome
+          ? 'Nenhum alarme encontrado para o nome/local informado.'
+          : 'Nenhum alarme encontrado para a conta informada.');
+      } else if (list.length === 1) {
+        select.value = String((list[0] as Record<string, unknown>).id);
+        select.dispatchEvent(new Event('change'));
+      }
+    } catch (e) {
+      console.error('Erro ao buscar alarmes:', e);
+      select.innerHTML = '<option value="">Erro ao carregar alarmes</option>';
+      errorHandler.handle(e, 'Failed to search alarmes', 'error');
+      showMessage('danger', 'Erro ao buscar alarmes: ' + (e as Error).message);
+    } finally {
+      loading?.hide();
+    }
+  }
+
   function renderAlarmes(alarmes: Array<Record<string, unknown>>, targetSelectIds: string[] | null = null) {
     state.alarmeOptions = Array.isArray(alarmes) ? alarmes : [];
     const selectIds = targetSelectIds || ['equipamento_id', 'equipamento_id_os'];
     const options = (alarmes || []).map((alarme) => {
       const alarmeId = alarme.equipamento_id || alarme.id;
       const localName = (alarme.local_nome as string) || (alarme.descricao as string) || (alarme.local as string) || `ALARME ${alarmeId}`;
-      const label = alarme.ip ? `${localName} - ${alarme.ip}` : localName;
+      // Conta no rotulo: o nome do local pode repetir entre contas diferentes.
+      const conta = alarme.conta ? `CONTA ${alarme.conta} - ` : '';
+      const ip = alarme.ip ? ` (${alarme.ip})` : '';
+      const label = `${conta}${localName}${ip}`;
       return `<option value="${escapeHtml(alarmeId)}">${escapeHtml(label)}</option>`;
     }).join('');
 
@@ -651,14 +713,18 @@
     (document.getElementById('formCriarOs') as HTMLFormElement | null)?.addEventListener('submit', criarOs);
     (document.getElementById('formManutencaoAlarme') as HTMLFormElement | null)?.addEventListener('submit', salvarManutencao);
 
-    const onFilterInput = (async (e: Event): Promise<void> => {
-      try { await loadAlarmeOptions((e.target as HTMLInputElement).value, 'equipamento_id_os'); } catch (error) { showMessage('danger', 'Erro ao buscar alarmes: ' + (error as Error).message); }
-    }) as (...args: unknown[]) => unknown;
-    (document.getElementById('filtroAlarmeOs') as HTMLInputElement | null)?.addEventListener('input', window.debounce(onFilterInput, 300));
-
+    // Busca do alarme na OS: dois filtros (Nome/Local e Conta) e Enter em
+    // qualquer um deles dispara a busca, como na tela de edicao de alarme.
     (document.getElementById('btnBuscarAlarmeLista') as HTMLButtonElement | null)?.addEventListener('click', () => {
-      const term = (document.getElementById('filtroAlarmeOs') as HTMLInputElement)?.value || '';
-      loadAlarmeOptions(term, 'equipamento_id_os');
+      buscarAlarmeOs();
+    });
+    ['filtroNomeOs', 'filtroContaOs'].forEach((id) => {
+      (document.getElementById(id) as HTMLInputElement | null)?.addEventListener('keydown', (event: KeyboardEvent) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          buscarAlarmeOs();
+        }
+      });
     });
 
     (document.getElementById('dataInicialHist') as HTMLInputElement | null)?.addEventListener('change', debouncedFetchDados);

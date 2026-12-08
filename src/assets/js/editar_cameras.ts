@@ -459,10 +459,11 @@ async function initCameraEditor(): Promise<void> {
     const form = document.getElementById('formEditarCamera') as HTMLFormElement;
     const idInput = document.getElementById('camera_id') as HTMLInputElement;
     const cameraSelector = document.getElementById('cameraSelector') as HTMLSelectElement;
-    const filtroBuscaCamera = document.getElementById('filtroBuscaCamera') as HTMLInputElement;
+    const filtroLocalCamera = document.getElementById('filtroLocalCamera') as HTMLInputElement;
+    const filtroIpCamera = document.getElementById('filtroIpCamera') as HTMLInputElement;
     const btnBuscarCamera = document.getElementById('btnBuscarCamera') as HTMLElement;
     const marcaSelect = document.getElementById('marcaSelect') as HTMLSelectElement;
-    if (!form || !cameraSelector || !filtroBuscaCamera || !btnBuscarCamera) {
+    if (!form || !cameraSelector || !filtroLocalCamera || !filtroIpCamera || !btnBuscarCamera) {
         return;
     }
 
@@ -483,8 +484,11 @@ async function initCameraEditor(): Promise<void> {
         if (params.id) {
             qs.set('id', String(params.id));
         }
-        if (params.busca) {
-            qs.set('busca', String(params.busca));
+        if (params.nome) {
+            qs.set('nome', String(params.nome));
+        }
+        if (params.ip) {
+            qs.set('ip', String(params.ip));
         }
         if (params.page) {
             qs.set('page_num', String(params.page));
@@ -626,16 +630,20 @@ async function initCameraEditor(): Promise<void> {
         }
     };
 
+    // Busca na API: dois filtros independentes (Nome/Local e IP), no mesmo
+    // padrao das telas de manutencao — api_cameras?nome= e api_cameras?ip=.
+    // O IP casado exato quando valido e por prefixo enquanto o usuario digita.
     const applyFilter = async (): Promise<void> => {
-        const term = (filtroBuscaCamera.value || '').trim();
-        if (!term) {
+        const nome = (filtroLocalCamera.value || '').trim();
+        const ip = (filtroIpCamera.value || '').trim();
+        if (!nome && !ip) {
             cameras = allCameras.slice();
             renderOptions(cameras);
             return;
         }
 
         try {
-            const payload = await fetchCameras({ busca: term, page: 1, perPage: 200 });
+            const payload = await fetchCameras({ nome, ip, page: 1, perPage: 200 });
             cameras = Array.isArray(payload.data) ? payload.data as Array<Record<string, unknown>> : [];
             renderOptions(cameras);
         } catch (e) {
@@ -644,18 +652,23 @@ async function initCameraEditor(): Promise<void> {
         }
     };
 
+    // Filtro imediato (a cada tecla digitada) sobre a lista ja carregada:
+    // os dois campos se combinam (E), sem consultar a API.
     const filtrarLocalmente = (): void => {
-        const term = (filtroBuscaCamera.value || '').trim().toLowerCase();
-        if (!term) {
+        const nome = (filtroLocalCamera.value || '').trim().toLowerCase();
+        const ip = (filtroIpCamera.value || '').trim().toLowerCase();
+        if (!nome && !ip) {
             cameras = allCameras.slice();
             renderOptions(cameras);
             return;
         }
         cameras = allCameras.filter(camera => {
             const descricao = (camera.descricao as string || '').toLowerCase();
-            const ip = (camera.ip as string || '').toLowerCase();
+            const cameraIp = (camera.ip as string || '').toLowerCase();
             const tipo = (camera.tipo_camera_nome as string || '').toLowerCase();
-            return descricao.includes(term) || ip.includes(term) || tipo.includes(term);
+            const matchNome = !nome || descricao.includes(nome) || tipo.includes(nome);
+            const matchIp = !ip || cameraIp.includes(ip);
+            return matchNome && matchIp;
         });
         renderOptions(cameras);
     };
@@ -698,13 +711,15 @@ async function initCameraEditor(): Promise<void> {
         btnBuscarCamera.addEventListener('click', async () => {
             await applyFilter();
         });
-        filtroBuscaCamera.addEventListener('keydown', async (event: KeyboardEvent) => {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                await applyFilter();
-            }
+        [filtroLocalCamera, filtroIpCamera].forEach((input) => {
+            input.addEventListener('keydown', async (event: KeyboardEvent) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    await applyFilter();
+                }
+            });
+            input.addEventListener('input', filtrarLocalmente);
         });
-        filtroBuscaCamera.addEventListener('input', filtrarLocalmente);
 
         const chkAlarme = document.getElementById('temAlarme') as HTMLInputElement;
         const containerAlarme = document.getElementById('containerAlarmeConta') as HTMLElement;
