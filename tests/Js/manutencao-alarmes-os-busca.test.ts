@@ -48,6 +48,11 @@ describe('Manutencao de alarmes — busca por Nome/Local e Conta na OS', () => {
     `;
     window.showToast = vi.fn();
     (window as any).APP_API_BASE = 'http://localhost/api/';
+    vi.spyOn(window, 'fetch').mockResolvedValue({
+      ok: true,
+      headers: new Headers(),
+      json: async () => ({ success: true, data: {}, pagination: { total: 0 } }),
+    } as Response);
   });
 
   afterEach(() => {

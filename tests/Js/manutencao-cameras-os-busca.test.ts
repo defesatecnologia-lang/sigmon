@@ -48,6 +48,11 @@ describe('Manutencao de cameras — busca por Nome/Local e IP na OS', () => {
       <div id="globalLoadingAlert" class="d-none"><span id="loadingMessage"></span></div>
     `;
     (window as any).APP_API_BASE = 'http://localhost/api/';
+    vi.spyOn(window, 'fetch').mockResolvedValue({
+      ok: true,
+      headers: new Headers(),
+      json: async () => ({ success: true, data: {}, pagination: { total: 0 } }),
+    } as Response);
   });
 
   afterEach(() => {
