@@ -403,7 +403,15 @@
     const btnFinalizar = document.getElementById('btnFinalizarManutencao');
     if (btnFinalizar) btnFinalizar.classList.add('d-none');
     const secaoAnexos = document.getElementById('secaoAnexosManutencao');
-    if (secaoAnexos) { secaoAnexos.classList.add('d-none'); secaoAnexos.classList.remove('anexos-section-visible'); }
+    if (secaoAnexos) {
+      secaoAnexos.classList.add('d-none');
+      secaoAnexos.classList.remove('anexos-section-visible');
+      const listEl = secaoAnexos.querySelector('.anexos-list');
+      if (listEl) {
+        listEl.innerHTML = '';
+        listEl.removeAttribute('data-manutencao-camera-id');
+      }
+    }
     clearMessage();
   }
 
