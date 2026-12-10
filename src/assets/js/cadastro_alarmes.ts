@@ -198,7 +198,10 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
       }
 
       formDirty = false;
-      savedAlarmeId = result.data?.resource?.alarme_id;
+      const idResponse = result.data?.resource?.alarme_id ?? result.data?.id;
+      savedAlarmeId = idResponse !== null && idResponse !== undefined && String(idResponse).trim() !== ''
+        ? String(idResponse)
+        : null;
 
       const alarmMsg = result.data?.resource?.message || 'Alarme cadastrado com sucesso!';
 
