@@ -91,12 +91,7 @@ import { escapeHtml } from './utils/html';
     });
   }
 
-  function limparCampoAposSalvar() {
-    document.querySelectorAll<HTMLTextAreaElement>('textarea[data-limpar]').forEach((el) => {
-      el.value = '';
-      el.removeAttribute('data-limpar');
-    });
-  }
+  // (limpeza pós-salvar removida: situação geral/passagem agora preservam o texto salvo)
 
   // ---- Minhas Anotações (privadas do usuário) ----
   function bindConfirmForms() {
@@ -186,7 +181,6 @@ import { escapeHtml } from './utils/html';
     bindOsSelect();
     bindMudarSituacao();
     bindExcluirRegistro();
-    limparCampoAposSalvar();
     bindListaComHifen();
     bindConfirmForms();
     bindAnotacaoStatus();

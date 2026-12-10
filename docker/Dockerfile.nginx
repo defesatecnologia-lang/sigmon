@@ -37,11 +37,10 @@ ARG DEBIAN_FRONTEND=noninteractive
 # RUN com pipe (curl | gpg, printf | sha256sum) exige pipefail.
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Nginx 1.30.x do repo oficial: 1.30.7 corrige CVE-2026-123007/123633
-# (HTTP/2) e CVE-2026-125283; 1.30.8 corrige CVE-2026-132779 (ssl_early_data).
-# Atualizar NGINX_VERSION, o checksum do tarball e os commits do modulo abaixo
-# em conjunto quando uma nova versao 1.30 for publicada.
-ARG NGINX_VERSION=1.30.8
+# Nginx 1.30.x do repo oficial. Atualizar NGINX_VERSION, o checksum do
+# tarball e os commits do modulo abaixo em conjunto quando uma nova versao
+# 1.30 for publicada.
+ARG NGINX_VERSION=1.30.9
 
 # Dependencias EXCLUSIVAS de build das extensoes PHP (headers e libs -dev).
 # Sao instaladas e removidas na mesma camada: na imagem final ficam apenas as
@@ -105,7 +104,7 @@ WORKDIR /tmp
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential libbrotli-dev libpcre2-dev zlib1g-dev git \
     && curl -fsSLO "https://nginx.org/download/nginx-${NGINX_VERSION}.tar.gz" \
-    && printf '%s  %s\n' 'f867314ada32e717b949930859656c48a72dc6657aec598db58af2f98a40e1c1' "nginx-${NGINX_VERSION}.tar.gz" \
+    && printf '%s  %s\n' 'ac9d2bdee6da1f98e12eedf25775048dab2ca2253a4979f54f0402eaaf414039' "nginx-${NGINX_VERSION}.tar.gz" \
         | sha256sum -c - \
     && mkdir -p /tmp/nginx-src \
     && tar xzf "nginx-${NGINX_VERSION}.tar.gz" -C /tmp/nginx-src --strip-components=1 \
