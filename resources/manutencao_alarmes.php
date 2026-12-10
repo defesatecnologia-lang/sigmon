@@ -44,11 +44,17 @@ requererAcesso('user');
                     <input type="text" id="local_servico_os" name="local_servico_os" class="form-control" maxlength="255" readonly>
                 </div>
 
-                <div class="col-md-8 col-lg-9">
+                <div class="col-md-6 col-lg-6">
                     <label for="endereco_servico_os" class="form-label">Endereço do alarme</label>
                     <input type="text" id="endereco_servico_os" name="endereco_servico_os" class="form-control" maxlength="255" readonly>
                 </div>
-                <div class="col-md-4 col-lg-3 d-grid align-self-end">
+                <div class="col-md-3 col-lg-3">
+                    <label for="status_id_os" class="form-label">Status do alarme</label>
+                    <select id="status_id_os" name="status_id_os" class="form-select">
+                        <option value="">Manter status atual</option>
+                    </select>
+                </div>
+                <div class="col-md-3 col-lg-3 d-grid align-self-end">
                     <button type="button" class="btn btn-outline-primary" id="btnBuscarAlarmeLista">
                         <i class="fas fa-search me-1"></i>Buscar alarme
                     </button>
@@ -82,6 +88,60 @@ requererAcesso('user');
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-list-check me-2"></i>Ordens de Serviço Cadastradas</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead>
+                        <tr>
+                            <th>OS</th>
+                            <th>Alarme</th>
+                            <th>IP</th>
+                            <th>Data de abertura</th>
+                            <th>Problemas</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordensCadastradasBody">
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">Carregando ordens cadastradas...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-person-digging me-2"></i>Ordens em Execução</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0">
+                    <thead>
+                        <tr>
+                            <th>OS</th>
+                            <th>Alarme</th>
+                            <th>IP</th>
+                            <th>Data de abertura</th>
+                            <th>Problemas</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordensExecutandoBody">
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">Carregando ordens em execução...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -157,60 +217,6 @@ requererAcesso('user');
             </form>
 
             <?php $anexosModo = 'manutencao'; $tipo = 'alarme'; include __DIR__ . '/../inc/partials/anexos-section.php'; ?>
-        </div>
-    </div>
-
-    <div class="card shadow-sm mb-3">
-        <div class="card-header bg-light">
-            <h5 class="mb-0"><i class="fas fa-list-check me-2"></i>Ordens de Serviço Cadastradas</h5>
-        </div>
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0">
-                    <thead>
-                        <tr>
-                            <th>OS</th>
-                            <th>Alarme</th>
-                            <th>IP</th>
-                            <th>Data de abertura</th>
-                            <th>Problemas</th>
-                            <th>Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody id="ordensCadastradasBody">
-                        <tr>
-                            <td colspan="6" class="text-center text-muted py-4">Carregando ordens cadastradas...</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <div class="card shadow-sm mb-3">
-        <div class="card-header bg-light">
-            <h5 class="mb-0"><i class="fas fa-person-digging me-2"></i>Ordens em Execução</h5>
-        </div>
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0">
-                    <thead>
-                        <tr>
-                            <th>OS</th>
-                            <th>Alarme</th>
-                            <th>IP</th>
-                            <th>Data de abertura</th>
-                            <th>Problemas</th>
-                            <th>Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody id="ordensExecutandoBody">
-                        <tr>
-                            <td colspan="6" class="text-center text-muted py-4">Carregando ordens em execução...</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
         </div>
     </div>
 

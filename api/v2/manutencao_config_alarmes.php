@@ -41,7 +41,7 @@ return [
         SQL,
     'executing_sql' => <<<'SQL'
         SELECT
-            m.id, m.alarme_id, m.procedimento_id, m.numero_os, m.problemas,
+            m.id, m.alarme_id, m.procedimento_id, m.status_id, m.numero_os, m.problemas,
             m.data_hora, m.created_at,
             COALESCE(a.local, CONCAT('ALARME ', a.id)) AS alarme_nome,
             a.ip, a.conta, u.nome AS usuario_nome
@@ -184,20 +184,24 @@ return [
         );
         return [$historicoParts, $historicoParams];
     },
-    'create_rules' => ['alarme_id' => 'required|numeric|min:1'],
+    'create_rules' => [
+        'alarme_id' => 'required|numeric|min:1',
+        'status_id' => 'nullable|numeric|min:1',
+    ],
     'create_entity_lookup' => 'SELECT id FROM central_alarmes WHERE id = :id LIMIT 1',
     'create_insert' => function (array $payload, array $entityData, string $dataHora, int $usuarioId, int $entityId): array {
         return [
             "INSERT INTO alarmes_manutencoes
-                (alarme_id, numero_os, problemas, data_hora, descricao, created_by, os_status_id)
+                (alarme_id, numero_os, problemas, data_hora, descricao, status_id, created_by, os_status_id)
              VALUES
-                (:alarme_id, :numero_os, :problemas, :data_hora, :descricao, :created_by, 1)",
+                (:alarme_id, :numero_os, :problemas, :data_hora, :descricao, :status_id, :created_by, 1)",
             [
                 ':alarme_id' => $entityId,
                 ':numero_os' => trim((string)($payload['numero_os'] ?? '')) ?: null,
                 ':problemas' => trim((string)($payload['problemas'] ?? '')),
                 ':data_hora' => $dataHora,
                 ':descricao' => '',
+                ':status_id' => max(0, (int)($payload['status_id'] ?? 0)) ?: null,
                 ':created_by' => $usuarioId,
             ],
         ];
