@@ -117,6 +117,22 @@ describe('Cadastro de alarme — anexos e finalizacao', () => {
     expect(document.getElementById('btnFinalizar')?.classList.contains('d-none')).toBe(false);
   });
 
+  it('usa data.id quando a resposta nao informa resource.alarme_id', async () => {
+    (window as any).fetchWithTimeout = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ success: true, data: { resource: { message: 'Alarme cadastrado!' }, id: 123 } }),
+    });
+    await carregarPagina();
+    await salvar();
+
+    botoesModal().find((b) => (b.textContent || '').includes('Anexar imagens'))!.click();
+    await new Promise((r) => setTimeout(r, 50));
+
+    expect(document.getElementById('anexosSection')?.classList.contains('anexos-section-visible')).toBe(true);
+    expect(document.getElementById('anexosSection')?.querySelector('.anexos-list')?.getAttribute('data-alarme-id')).toBe('123');
+  });
+
   it('"Finalizar" limpa o formulario e esconde a secao de anexos', async () => {
     await carregarPagina();
     await salvar();

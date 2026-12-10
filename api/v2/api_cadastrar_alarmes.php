@@ -21,6 +21,7 @@ try {
 
     ApiResponse::created([
         'alarme_id' => $id,
+        'message' => 'Alarme cadastrado com sucesso!',
         'redirect' => '../../index.php?page=editar_alarmes&id=' . $id,
     ], $id);
 } catch (ServiceException $e) {
