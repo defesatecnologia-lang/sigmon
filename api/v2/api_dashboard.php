@@ -44,6 +44,10 @@ try {
         'alarmes_total' => 0,
         'alarmes_manutencao' => 0,
         'alarmes_atrasadas' => 0,
+        'alarmes_funcionando' => 0,
+        'alarmes_parados' => 0,
+        'alarmes_resolvidos_hoje' => 0,
+        'alarmes_em_analise' => 0,
     ];
 
     $result = $db->query("
@@ -99,9 +103,12 @@ try {
         $nome = $row->status ?? '';
         $qtd = (int)($row->quantidade ?? 0);
         $stats['alarmes_total'] += $qtd;
-        $resolvedNome = ($nome === 'SEM STATUS') ? 'ATIVO' : $nome;
-        if ($resolvedNome === 'ATIVO') {
+        $resolvedNome = strtoupper(trim(($nome === 'SEM STATUS') ? 'ATIVO' : $nome));
+        if ($resolvedNome === 'ATIVO' || $resolvedNome === 'FUNCIONANDO') {
             $stats['alarmes_manutencao'] += $qtd;
+            $stats['alarmes_funcionando'] += $qtd;
+        } elseif (in_array($resolvedNome, ['INATIVO', 'PARADO', 'DESATIVADO'], true)) {
+            $stats['alarmes_parados'] += $qtd;
         }
     }
 
@@ -114,6 +121,19 @@ try {
           AND ca.deleted_at IS NULL$alarmScope
     ", $alarmParams);
     $stats['alarmes_atrasadas'] = $result['status'] === 'success' ? (int)($result['data'][0]->atrasadas ?? 0) : 0;
+
+    $result = $db->query("
+        SELECT
+            SUM(CASE WHEN am.os_status_id = 3 AND DATE(am.data_hora) = CURDATE() THEN 1 ELSE 0 END) AS resolvidos,
+            SUM(CASE WHEN am.os_status_id IN (1, 2) THEN 1 ELSE 0 END) AS em_analise
+        FROM alarmes_manutencoes am
+        JOIN central_alarmes ca ON ca.id = am.alarme_id
+        WHERE ca.deleted_at IS NULL$alarmScope
+    ", $alarmParams);
+    if ($result['status'] === 'success' && !empty($result['data'])) {
+        $stats['alarmes_resolvidos_hoje'] = (int)($result['data'][0]->resolvidos ?? 0);
+        $stats['alarmes_em_analise'] = (int)($result['data'][0]->em_analise ?? 0);
+    }
 
     $result = $db->query("
         SELECT COALESCE(te.nome, 'SEM TIPO') as tipo, COUNT(*) as quantidade
