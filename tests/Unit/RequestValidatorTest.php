@@ -30,6 +30,13 @@ class RequestValidatorTest extends TestCase
         $this->assertTrue($v->fails());
     }
 
+    public function testNullableNumericFieldPassesWhenEmpty(): void
+    {
+        $v = new \App\Api\RequestValidator(['status_id' => '']);
+        $this->assertTrue($v->validate(['status_id' => 'nullable|numeric|min:1']));
+        $this->assertFalse($v->fails());
+    }
+
     public function testStringValidation(): void
     {
         $v = new \App\Api\RequestValidator(['campo' => 'texto']);
