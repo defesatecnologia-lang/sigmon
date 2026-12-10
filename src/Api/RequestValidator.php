@@ -159,6 +159,14 @@ class RequestValidator
     }
 
     /**
+     * Campo opcional que aceita valor nulo ou vazio.
+     */
+    private function validateNullable(string $field, $value): bool
+    {
+        return true;
+    }
+
+    /**
      * String
      */
     private function validateString(string $field, $value): bool
