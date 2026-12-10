@@ -224,12 +224,14 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
         window.showSuccessModal('Cadastro Realizado!', alarmMsg, actions);
       } else {
         window.showToast(alarmMsg, 'success');
-        // Sem modal: revela acoes diretamente para nao travar o usuario.
-        if (savedAlarmeId && document.getElementById('anexosSection')) {
-          revelarAnexos();
-        } else {
-          finalizarCadastro();
-        }
+      }
+
+      // Mostrar os anexos assim que o alarme existir. O mesmo modal continua
+      // oferecendo a acao "Anexar imagens", mas a secao nao fica indisponivel.
+      if (savedAlarmeId && document.getElementById('anexosSection')) {
+        revelarAnexos();
+      } else if (typeof window.showSuccessModal !== 'function') {
+        finalizarCadastro();
       }
 
       btn.disabled = true;

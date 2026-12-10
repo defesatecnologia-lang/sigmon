@@ -108,9 +108,6 @@ describe('Cadastro de alarme — anexos e finalizacao', () => {
     const secao = document.getElementById('anexosSection') as HTMLElement;
     expect(secao.classList.contains('anexos-section-pending')).toBe(true);
 
-    botoesModal().find((b) => (b.textContent || '').includes('Anexar imagens'))!.click();
-    await new Promise((r) => setTimeout(r, 50));
-
     expect(secao.classList.contains('anexos-section-visible')).toBe(true);
     expect(secao.querySelector('.anexos-list')?.getAttribute('data-alarme-id')).toBe('99');
     expect((window as any).initAnexoSection).toHaveBeenCalledWith(secao);
