@@ -167,12 +167,12 @@ class ChartManager {
             const qty = Number(item.quantidade || 0);
             total += qty;
             const s = String(item.status || '').toUpperCase().trim();
-            if (s === 'FUNCIONANDO' || s === '' || s === 'SEM STATUS' || s === 'NULL') {
-                if (s === 'FUNCIONANDO') {
-                    funcionando += qty;
-                } else {
-                    semAlarme += qty;
-                }
+            if (s === 'ATIVO' || s === 'FUNCIONANDO') {
+                funcionando += qty;
+            } else if (s === 'INATIVO' || s === 'PARADO' || s === 'DESATIVADO') {
+                parada += qty;
+            } else if (s === '' || s === 'SEM STATUS' || s === 'NULL') {
+                semAlarme += qty;
             } else {
                 parada += qty;
             }

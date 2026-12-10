@@ -30,6 +30,9 @@ describe('Manutencao de alarmes — busca por Nome/Local e Conta na OS', () => {
         <input type="text" id="endereco_servico_os" readonly>
         <input type="datetime-local" id="data_hora_os">
         <input type="text" id="numero_os_os">
+        <select id="status_id_os" name="status_id_os">
+          <option value="">Manter status atual</option>
+        </select>
         <textarea id="problemas"></textarea>
         <button type="submit" id="btnSalvarOs"></button>
         <button type="button" id="btnLimparOs"></button>
