@@ -83,6 +83,7 @@ return [
             m.id,
             m.equipamento_id,
             m.procedimento_id,
+            m.status_id,
             m.numero_os,
             m.local_servico,
             m.endereco_servico,
@@ -191,7 +192,10 @@ return [
         unset($historicoParams[':bc1'], $historicoParams[':bc2'], $historicoParams[':bc3']);
         return [$historicoParts, $historicoParams];
     },
-    'create_rules' => ['equipamento_id' => 'required|numeric|min:1'],
+    'create_rules' => [
+        'equipamento_id' => 'required|numeric|min:1',
+        'status_id' => 'nullable|numeric|min:1',
+    ],
     'create_entity_lookup' => 'SELECT id, secretaria_id FROM equipamentos WHERE id = :id LIMIT 1',
     'create_insert' => function (array $payload, array $entityData, string $dataHora, int $usuarioId, int $entityId): array {
         $secretariaId = (int)($entityData['secretaria_id'] ?? 0);
@@ -200,9 +204,9 @@ return [
         }
         return [
             "INSERT INTO equipamentos_manutencoes
-                (equipamento_id, secretaria_id, numero_os, problemas, local_servico, endereco_servico, data_hora, descricao, created_by, os_status_id)
+                (equipamento_id, secretaria_id, numero_os, problemas, local_servico, endereco_servico, data_hora, descricao, status_id, created_by, os_status_id)
              VALUES
-                (:equipamento_id, :secretaria_id, :numero_os, :problemas, :local_servico, :endereco_servico, :data_hora, :descricao, :created_by, 1)",
+                (:equipamento_id, :secretaria_id, :numero_os, :problemas, :local_servico, :endereco_servico, :data_hora, :descricao, :status_id, :created_by, 1)",
             [
                 ':equipamento_id' => $entityId,
                 ':secretaria_id' => $secretariaId,
@@ -212,6 +216,7 @@ return [
                 ':endereco_servico' => trim((string)($payload['endereco_servico'] ?? '')) ?: null,
                 ':data_hora' => $dataHora,
                 ':descricao' => '',
+                ':status_id' => max(0, (int)($payload['status_id'] ?? 0)) ?: null,
                 ':created_by' => $usuarioId,
             ],
         ];

@@ -489,10 +489,9 @@ import { bindAppReady } from './utils/app-ready';
       && hasSelectableOptions('status_id')
       && hasSelectableOptions('status_id_os')) return;
 
-    if (state._abortController) {
-      state._abortController.abort();
-    }
-    state._abortController = new AbortController();
+    // Controller proprio: abortar o compartilhado cancelaria um fetchDados
+    // em andamento (e vice-versa), deixando o select de status sem opcoes.
+    const controller = new AbortController();
 
     const params = new URLSearchParams();
     params.set('page_num', '1');
@@ -501,7 +500,7 @@ import { bindAppReady } from './utils/app-ready';
 
     const response = await fetchWithTimeout(`${getApiBase()}api_manutencao_alarmes&${params.toString()}`, {
       headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store',
-      signal: state._abortController!.signal
+      signal: controller.signal
     });
 
     if (!response.ok) throw new Error('Falha ao carregar listas de manutenção.');
@@ -509,8 +508,8 @@ import { bindAppReady } from './utils/app-ready';
     if (!payload.success) throw new Error(payload.error || 'Falha ao carregar listas de manutenção.');
 
     const data = (payload.data || {}) as Record<string, unknown>;
-    if (Array.isArray(data.procedimento_options)) renderSelectOptions('procedimento_id', data.procedimento_options as Array<Record<string, unknown>>, 'Selecione...');
-    if (Array.isArray(data.status_options)) {
+    if (Array.isArray(data.procedimento_options) && data.procedimento_options.length > 0) renderSelectOptions('procedimento_id', data.procedimento_options as Array<Record<string, unknown>>, 'Selecione...');
+    if (Array.isArray(data.status_options) && data.status_options.length > 0) {
       renderSelectOptions('status_id', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
       renderSelectOptions('status_id_os', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
     }
@@ -603,13 +602,16 @@ import { bindAppReady } from './utils/app-ready';
 
       const data = (payload.data || {}) as Record<string, unknown>;
       if (Array.isArray(data.alarme)) renderAlarmes(data.alarme as Array<Record<string, unknown>>);
-      if (Array.isArray(data.procedimento_options)) renderSelectOptions('procedimento_id', data.procedimento_options as Array<Record<string, unknown>>, 'Selecione...');
-      if (Array.isArray(data.status_options)) {
+      // include_lists=0 retorna listas vazias: so re-renderizar com opcoes
+      // reais, senao o select de status e apagado a cada recarga (busca,
+      // troca de alarme, paginacao) e volta so ao placeholder.
+      if (Array.isArray(data.procedimento_options) && data.procedimento_options.length > 0) renderSelectOptions('procedimento_id', data.procedimento_options as Array<Record<string, unknown>>, 'Selecione...');
+      if (Array.isArray(data.status_options) && data.status_options.length > 0) {
         renderSelectOptions('status_id', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
         renderSelectOptions('status_id_os', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
       }
       state.defaultProcedimentoId = String((data as any)?.defaults?.procedimento_id || state.defaultProcedimentoId || '');
-      if (Array.isArray(data.alarme) || Array.isArray(data.procedimento_options) || Array.isArray(data.status_options)) state.listsLoaded = true;
+      if ((Array.isArray(data.procedimento_options) && data.procedimento_options.length > 0) || (Array.isArray(data.status_options) && data.status_options.length > 0)) state.listsLoaded = true;
 
       renderPendingOrders(data.pending_orders as Array<Record<string, unknown>> || []);
       renderExecutingOrders(data.executing_orders as Array<Record<string, unknown>> || []);

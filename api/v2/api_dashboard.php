@@ -141,7 +141,7 @@ try {
         if ($resolvedNome === 'ATIVO' || $resolvedNome === 'FUNCIONANDO') {
             $stats['alarmes_manutencao'] += $qtd;
             $stats['alarmes_funcionando'] += $qtd;
-        } elseif (in_array($resolvedNome, ['INATIVO', 'PARADO', 'DESATIVADO'], true)) {
+        } elseif (in_array($resolvedNome, ['INATIVO', 'PARADO', 'PARADA', 'DESATIVADO', 'DESATIVADA'], true)) {
             $stats['alarmes_parados'] += $qtd;
         }
     }

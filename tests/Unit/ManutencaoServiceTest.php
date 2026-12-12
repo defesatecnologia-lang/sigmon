@@ -266,6 +266,20 @@ class ManutencaoServiceTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function testCreateOsCamerasPersisteStatusInformado(): void
+    {
+        $config = require __DIR__ . '/../../api/v2/manutencao_config_cameras.php';
+        [$sql, $params] = ($config['create_insert'])(
+            ['status_id' => 3, 'numero_os' => 'OS-1', 'problemas' => 'Sem imagem', 'local_servico' => '', 'endereco_servico' => ''],
+            ['secretaria_id' => 2],
+            '2026-01-01 09:00:00',
+            5,
+            7
+        );
+        $this->assertStringContainsString('status_id', $sql);
+        $this->assertSame(3, $params[':status_id']);
+    }
+
     public function testStartOsSuccess(): void
     {
         $dbMock = $this->createMock(\database::class);

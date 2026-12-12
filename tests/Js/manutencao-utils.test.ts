@@ -122,6 +122,32 @@ describe('renderSelectOptions', () => {
     expect(select.options.length).toBe(0)
   })
 
+  it('does not wipe existing options when data is empty', async () => {
+    await import('../../src/assets/js/shared/manutencao-utils')
+    document.body.innerHTML = '<select id="status"><option value="">Manter</option><option value="2">PARADA</option></select>'
+    const select = document.getElementById('status') as HTMLSelectElement
+    select.value = '2'
+    ;(window as any).renderSelectOptions('status', [], 'Manter status atual')
+    expect(select.options.length).toBe(2)
+    expect(select.value).toBe('2')
+  })
+
+  it('preserves selected value when re-rendering options', async () => {
+    await import('../../src/assets/js/shared/manutencao-utils')
+    document.body.innerHTML = '<select id="status"></select>'
+    const select = document.getElementById('status') as HTMLSelectElement
+    ;(window as any).renderSelectOptions('status', [
+      { id: 1, nome: 'ATIVO' },
+      { id: 2, nome: 'PARADA' },
+    ], 'Manter status atual')
+    select.value = '2'
+    ;(window as any).renderSelectOptions('status', [
+      { id: 1, nome: 'ATIVO' },
+      { id: 2, nome: 'PARADA' },
+    ], 'Manter status atual')
+    expect(select.value).toBe('2')
+  })
+
   it('does nothing if select does not exist', async () => {
     await import('../../src/assets/js/shared/manutencao-utils')
     ;(window as any).renderSelectOptions('nonexistent', [{ id: 1, nome: 'Test' }])
