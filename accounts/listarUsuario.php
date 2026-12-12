@@ -110,7 +110,7 @@ $listUsuarios = listarUsuarios($db);
                                                 class="btn btn-sm btn-outline-secondary"
                                                 title="Bloquear usuário"
                                                 data-bs-toggle="tooltip"
-                                                onclick="return confirm('Tem certeza que deseja bloquear este usuário?')">
+                                                data-confirm="Tem certeza que deseja bloquear este usuário?">
                                                 <i class="fas fa-ban"></i>
                                             </button>
                                         </form>
@@ -122,7 +122,7 @@ $listUsuarios = listarUsuarios($db);
                                                 class="btn btn-sm btn-outline-success"
                                                 title="Ativar usuário"
                                                 data-bs-toggle="tooltip"
-                                                onclick="return confirm('Tem certeza que deseja ativar este usuário?')">
+                                                data-confirm="Tem certeza que deseja ativar este usuário?">
                                                 <i class="fas fa-check"></i>
                                             </button>
                                         </form>
@@ -136,7 +136,7 @@ $listUsuarios = listarUsuarios($db);
                                             class="btn btn-sm btn-outline-danger"
                                             title="Excluir usuário permanentemente"
                                             data-bs-toggle="tooltip"
-                                            onclick="return confirm('Tem certeza que deseja excluir permanentemente este usuário?')">
+                                            data-confirm="Tem certeza que deseja excluir permanentemente este usuário?">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </form>
@@ -164,10 +164,34 @@ $listUsuarios = listarUsuarios($db);
 </div>
 <!-- Script para inicializar os tooltips do Bootstrap -->
 <script nonce="<?= htmlspecialchars($CSP_NONCE ?? '', ENT_QUOTES, 'UTF-8') ?>">
-document.addEventListener('DOMContentLoaded', function() {
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
-    });
-});
+(function() {
+    function initTooltips() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+        return tooltipList;
+    }
+    // PJAX: o script pode executar depois do DOMContentLoaded original.
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initTooltips);
+    } else {
+        initTooltips();
+    }
+    // Confirmacao de acoes destrutivas via delegacao (substitui os
+    // antigos onclick inline, bloqueados pelo CSP). Guard por sessao:
+    // o script re-executa em visitas PJAX e nao deve duplicar o listener.
+    if (!window.__confirmDelegationBound) {
+        window.__confirmDelegationBound = true;
+        document.addEventListener('submit', function(e) {
+            var submitter = e.submitter;
+            var msg = submitter && submitter.getAttribute ? submitter.getAttribute('data-confirm') : null;
+            if (!msg && e.target && e.target.querySelector) {
+                var btn = e.target.querySelector('[data-confirm]');
+                msg = btn ? btn.getAttribute('data-confirm') : null;
+            }
+            if (msg && !confirm(msg)) e.preventDefault();
+        });
+    }
+})();
 </script>

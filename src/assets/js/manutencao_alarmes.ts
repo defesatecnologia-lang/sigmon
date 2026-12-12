@@ -707,12 +707,14 @@ import { bindAppReady } from './utils/app-ready';
       </tr>
     `).join('');
 
+    // CSP herdado da janela-mãe: o <style> precisa da nonce atual
+    const cspNonce = (document.querySelector('script[nonce]') as HTMLScriptElement | null)?.nonce || '';
     const reportHtml = `<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <title>Relatório Manutenção Alarmes</title>
-  <style>
+  <style nonce="${cspNonce}">
     body { font-family: Arial, sans-serif; font-size: 12px; margin: 24px; }
     h1 { margin: 0 0 8px; font-size: 18px; }
     .meta { margin-bottom: 16px; color: #444; }

@@ -204,11 +204,10 @@ if ($tabela !== '' && !isset($allTables[$tabela])) {
                                 <?php endforeach; ?>
                                 <td class="text-center">
                                     <button type="button" class="btn btn-sm btn-outline-warning" title="Editar"
-                                        onclick="editar(<?= (int)$row->id ?>, <?= htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') ?>)">
+                                        data-editar-id="<?= (int)$row->id ?>" data-row="<?= htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') ?>">
                                         <i class="fas fa-edit"></i>
                                     </button>
-                                    <form method="post" action="?page=action_administracao" class="d-inline"
-                                        onsubmit="return confirm('Tem certeza que deseja excluir este registro?')">
+                                    <form method="post" action="?page=action_administracao" class="d-inline js-confirm-excluir">
                                         <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
                                         <input type="hidden" name="tabela" value="<?= $tabela ?>">
                                         <input type="hidden" name="acao" value="excluir">
@@ -285,6 +284,18 @@ if ($tabela !== '' && !isset($allTables[$tabela])) {
                 <?php endif; ?>
                 new bootstrap.Modal(document.getElementById('modalEditar')).show();
             }
+            document.querySelectorAll('[data-editar-id]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var data = {};
+                    try { data = JSON.parse(btn.getAttribute('data-row') || '{}'); } catch (e) {}
+                    editar(parseInt(btn.getAttribute('data-editar-id'), 10), data);
+                });
+            });
+            document.querySelectorAll('.js-confirm-excluir').forEach(function(form) {
+                form.addEventListener('submit', function(e) {
+                    if (!confirm('Tem certeza que deseja excluir este registro?')) e.preventDefault();
+                });
+            });
         </script>
     <?php endif; ?>
 </div>
