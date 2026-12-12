@@ -25,6 +25,9 @@ $isEdit = $modo === 'editar';
                     <label class="form-label">Conta <span class="text-danger">*</span></label>
                     <input type="number" name="conta" id="alarmeConta" class="form-control" min="1" required>
                     <div class="invalid-feedback" id="alarmeContaFeedback">Informe a conta.</div>
+                    <?php if (!$isEdit) : ?>
+                    <div class="valid-feedback" id="alarmeContaOkFeedback">Conta dispon&iacute;vel.</div>
+                    <?php endif; ?>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Status <span class="text-danger">*</span></label>
