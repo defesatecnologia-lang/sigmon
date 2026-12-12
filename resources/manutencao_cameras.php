@@ -25,41 +25,47 @@ requererAcesso('user');
         <div class="card-body">
             <form id="formCriarOs" class="row g-3" novalidate>
                 <div class="col-md-4">
-                    <div class="row g-2">
-                        <div class="col-7">
-                            <label for="filtroLocalCamera" class="form-label small mb-1">Nome/Local</label>
-                            <input type="text" id="filtroLocalCamera" class="form-control" placeholder="Nome do local...">
-                        </div>
-                        <div class="col-5">
-                            <label for="filtroIpCamera" class="form-label small mb-1">IP</label>
-                            <input type="text" id="filtroIpCamera" class="form-control" placeholder="IP">
-                        </div>
-                        <div class="col-12 d-grid">
-                            <button type="button" class="btn btn-outline-primary btn-sm" id="btnBuscarCameraLista">
-                                <i class="fas fa-search me-1"></i>Buscar câmera
-                            </button>
-                        </div>
-                    </div>
-                    <label for="equipamento_id_os" class="form-label mt-2">Câmera</label>
-                    <select id="equipamento_id_os" name="equipamento_id_os" class="form-select" required>
-                        <option value="">Selecione uma câmera...</option>
-                    </select>
+                    <label for="filtroLocalCamera" class="form-label">Nome/Local</label>
+                    <input type="text" id="filtroLocalCamera" class="form-control" placeholder="Nome do local...">
+                </div>
+                <div class="col-md-2">
+                    <label for="filtroIpCamera" class="form-label">IP</label>
+                    <input type="text" id="filtroIpCamera" class="form-control" placeholder="IP">
                 </div>
                 <div class="col-md-3">
                     <label for="local_servico_os" class="form-label">Local da câmera</label>
                     <input type="text" id="local_servico_os" name="local_servico_os" class="form-control" maxlength="255" readonly>
                 </div>
-                <div class="col-md-5">
+                <div class="col-md-3 d-grid align-self-end">
+                    <button type="button" class="btn btn-outline-primary" id="btnBuscarCameraLista">
+                        <i class="fas fa-search me-1"></i>Buscar câmera
+                    </button>
+                </div>
+
+                <div class="col-md-6">
                     <label for="endereco_servico_os" class="form-label">Endereço da câmera</label>
                     <input type="text" id="endereco_servico_os" name="endereco_servico_os" class="form-control" maxlength="255" readonly>
                 </div>
                 <div class="col-md-3">
-                    <label for="data_hora_os" class="form-label">Data/Hora de abertura</label>
-                    <input type="datetime-local" id="data_hora_os" name="data_hora_os" class="form-control">
+                    <label for="status_id_os" class="form-label">Status da câmera</label>
+                    <select id="status_id_os" name="status_id_os" class="form-select">
+                        <option value="">Manter status atual</option>
+                    </select>
                 </div>
                 <div class="col-md-3">
                     <label for="numero_os_os" class="form-label">Número da OS</label>
                     <input type="text" id="numero_os_os" name="numero_os_os" class="form-control" maxlength="50" placeholder="Gerado automaticamente ao salvar" readonly>
+                </div>
+
+                <div class="col-md-9">
+                    <label for="equipamento_id_os" class="form-label">Câmera</label>
+                    <select id="equipamento_id_os" name="equipamento_id_os" class="form-select" required>
+                        <option value="">Selecione uma câmera...</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="data_hora_os" class="form-label">Data/Hora de abertura</label>
+                    <input type="datetime-local" id="data_hora_os" name="data_hora_os" class="form-control">
                 </div>
                 <div class="col-12">
                     <label for="problemas" class="form-label">Problemas relatados</label>

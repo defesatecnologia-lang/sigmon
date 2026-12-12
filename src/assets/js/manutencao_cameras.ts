@@ -49,7 +49,7 @@ import { bindAppReady } from './utils/app-ready';
   }
 
   async function ensureMaintenanceListsLoaded(force = false) {
-    if (!force && hasSelectableOptions('procedimento_id') && hasSelectableOptions('status_id')) {
+    if (!force && hasSelectableOptions('procedimento_id') && hasSelectableOptions('status_id') && hasSelectableOptions('status_id_os')) {
       return;
     }
 
@@ -82,6 +82,7 @@ import { bindAppReady } from './utils/app-ready';
     }
     if (Array.isArray(data.status_options) && data.status_options.length > 0) {
       renderSelectOptions('status_id', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
+      renderSelectOptions('status_id_os', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
     }
     state.defaultProcedimentoId = String((data as any)?.defaults?.procedimento_id || state.defaultProcedimentoId || '');
     state.listsLoaded = true;
@@ -342,6 +343,11 @@ import { bindAppReady } from './utils/app-ready';
       procedimentoSelect.classList.add('auto-filled-highlight');
       window.setTimeout(() => { procedimentoSelect.classList.remove('auto-filled-highlight'); }, 1400);
     }
+    const statusSelect = document.getElementById('status_id') as HTMLSelectElement | null;
+    const statusToSet = String((ordem as any).status_id || '');
+    if (statusSelect && statusToSet) {
+      statusSelect.value = statusToSet;
+    }
     (document.querySelector('#formManutencaoCamera button[type="submit"]') as HTMLElement).textContent = 'Finalizar Ordem de Serviço';
   }
 
@@ -450,7 +456,10 @@ import { bindAppReady } from './utils/app-ready';
       const data = (payload.data || {}) as Record<string, unknown>;
       if (Array.isArray(data.cameras)) renderCameras(data.cameras as Array<Record<string, unknown>>);
       if (Array.isArray(data.procedimento_options) && data.procedimento_options.length > 0) renderSelectOptions('procedimento_id', data.procedimento_options as Array<Record<string, unknown>>, 'Selecione...');
-      if (Array.isArray(data.status_options) && data.status_options.length > 0) renderSelectOptions('status_id', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
+      if (Array.isArray(data.status_options) && data.status_options.length > 0) {
+        renderSelectOptions('status_id', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
+        renderSelectOptions('status_id_os', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
+      }
       state.defaultProcedimentoId = String((data as any)?.defaults?.procedimento_id || state.defaultProcedimentoId || '');
       if ((Array.isArray(data.procedimento_options) && data.procedimento_options.length > 0) || (Array.isArray(data.status_options) && data.status_options.length > 0)) state.listsLoaded = true;
 
@@ -636,6 +645,7 @@ import { bindAppReady } from './utils/app-ready';
       numero_os: String(formData.get('numero_os_os') || '').trim(),
       local_servico: String(formData.get('local_servico_os') || '').trim(),
       endereco_servico: String(formData.get('endereco_servico_os') || '').trim(),
+      status_id: String(formData.get('status_id_os') || '').trim(),
       problemas: String(formData.get('problemas') || '').trim()
     };
 

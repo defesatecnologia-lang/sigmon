@@ -27,11 +27,12 @@ describe('Manutencao de cameras — busca por Nome/Local e IP na OS', () => {
         <select id="equipamento_id_os" name="equipamento_id_os" required>
           <option value="">Selecione uma camera...</option>
         </select>
-        <input type="text" id="local_servico_os" readonly>
-        <input type="text" id="endereco_servico_os" readonly>
-        <input type="datetime-local" id="data_hora_os">
-        <input type="text" id="numero_os_os">
-        <textarea id="problemas"></textarea>
+        <input type="text" id="local_servico_os" name="local_servico_os" readonly>
+        <input type="text" id="endereco_servico_os" name="endereco_servico_os" readonly>
+        <select id="status_id_os" name="status_id_os"><option value="">Manter status atual</option><option value="3">MANUTENCAO</option></select>
+        <input type="datetime-local" id="data_hora_os" name="data_hora_os">
+        <input type="text" id="numero_os_os" name="numero_os_os">
+        <textarea id="problemas" name="problemas"></textarea>
         <button type="submit" id="btnSalvarOs"></button>
         <button type="button" id="btnLimparOs"></button>
       </form>
@@ -158,6 +159,24 @@ describe('Manutencao de cameras — busca por Nome/Local e IP na OS', () => {
     // showMessage(texto, tipo) -> window.showToast(texto, tipo): mensagem no indice 0.
     expect((window.showToast as any).mock.calls.some((c: unknown[]) => String(c[0]).includes('Nenhuma camera'))).toBe(true);
     expect(getSelect().value).toBe('');
+  });
+
+  it('criar OS envia o status escolhido no campo status_id_os', async () => {
+    await carregarPagina();
+    const fetchMock = mockApi([]);
+    const select = getSelect();
+    select.innerHTML = '<option value="">Selecione...</option><option value="7">CAM 7</option>';
+    select.value = '7';
+    (document.getElementById('status_id_os') as HTMLSelectElement).value = '3';
+    (document.getElementById('problemas') as HTMLTextAreaElement).value = 'Problema na camera sete';
+
+    (document.getElementById('formCriarOs') as HTMLFormElement).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await vi.advanceTimersByTimeAsync(50);
+
+    expect(fetchMock).toHaveBeenCalled();
+    const body = JSON.parse(String((fetchMock.mock.calls[0][1] as RequestInit).body));
+    expect(body.action).toBe('create_os');
+    expect(body.status_id).toBe('3');
   });
 
   it('Enter no campo de IP dispara a busca', async () => {
