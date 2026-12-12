@@ -834,7 +834,8 @@ export class CadastroCamera {
 
         this.savedEquipmentId = null;
 
-        window.showToast('Cadastro concluído! Você já pode cadastrar uma nova câmera.', 'success');
+        // Sem toast aqui: o sucesso ja foi confirmado no modal de cadastro;
+        // "Finalizar" apenas limpa o formulario em silencio.
 
         const firstField = this.form.querySelector('input:not([type="hidden"]), select') as HTMLElement;
         if (firstField) {

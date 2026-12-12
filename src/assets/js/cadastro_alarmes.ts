@@ -207,7 +207,8 @@ import { reportInvalidForm } from './utils/ui-utils';
     savedAlarmeId = null;
     contaVerificada = null;
 
-    window.showToast('Cadastro concluído! Você já pode cadastrar um novo alarme.', 'success');
+    // Sem toast aqui: o sucesso ja foi confirmado no modal de cadastro;
+    // "Finalizar" apenas limpa o formulario em silencio.
 
     const firstField = form.querySelector('input:not([type="hidden"]), select') as HTMLElement | null;
     if (firstField) {
