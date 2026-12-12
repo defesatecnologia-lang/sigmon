@@ -115,8 +115,21 @@ class LookupService
 
     public function getRegioesList(): array
     {
+        // Mesmo padrao/TTL de getStatusList() (antes: SELECT sem cache
+        // a cada pagina de relatorio).
+        $cacheKey = 'lookup_regioes_list';
+        if (function_exists('apcu_fetch')) {
+            $cached = apcu_fetch($cacheKey);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
         $result = $this->db->query("SELECT id, nome FROM regioes ORDER BY nome");
-        return $result['status'] === 'success' ? $result['data'] : [];
+        $data = $result['status'] === 'success' ? $result['data'] : [];
+        if (function_exists('apcu_store') && !empty($data)) {
+            apcu_store($cacheKey, $data, 300);
+        }
+        return $data;
     }
 
     public function getModelosAlarmes(): array

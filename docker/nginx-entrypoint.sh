@@ -95,5 +95,14 @@ esac
 
 echo "[entrypoint] Config de servidor gerada em $CONF_DIR/server.conf"
 
+# Migrations pendentes 1x no startup (SIGMON_AUTO_MIGRATE=0 desliga o
+# auto-runner por requisicao em prod; ver inc/auto_migrate.php).
+# Nao-fatal: falha aqui e registrada mas nao derruba o container
+# (mesmo comportamento do antigo auto_migrate por request).
+if [ "${SIGMON_AUTO_MIGRATE:-0}" != "1" ]; then
+    echo "[entrypoint] Aplicando migrations pendentes (php database/migrate.php)..."
+    php database/migrate.php || echo "[entrypoint] AVISO: migrate.php falhou — verifique o log e rode 'php database/migrate.php' manualmente." >&2
+fi
+
 nginx -g 'daemon off;' &
 exec php-fpm --nodaemonize

@@ -27,9 +27,9 @@ requererAcesso('user');
     <div class="user-welcome">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
             <div class="d-flex align-items-center flex-wrap gap-3">
-                <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/Logo_banner_sigmon.png"
+                <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/Logo_banner_sigmon-768.webp"
                      alt="SIGMON — Dashboard do Sistema" class="user-welcome-logo"
-                     width="2172" height="724">
+                     width="768" height="265">
                 <p class="mb-0 fs-5">Bem-vindo,
                     <strong><?= htmlspecialchars($_SESSION['usuario']->nome ?? 'Usuário', ENT_QUOTES, 'UTF-8') ?></strong>!
                 </p>

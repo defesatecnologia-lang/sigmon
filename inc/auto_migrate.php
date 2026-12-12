@@ -37,6 +37,17 @@ require_once __DIR__ . '/../database/runner.php';
 
 function runAutoMigrate(): void
 {
+    // Guard por request: o boot web (public/index.php) e o boot da API
+    // (api/bootstrap-api.php) chamam runAutoMigrate() na mesma requisicao;
+    // sem isto, toda chamada de API pagava 2x CREATE TABLE + GET_LOCK +
+    // SELECT migrations + glob. Em producao (SIGMON_AUTO_MIGRATE=0 no
+    // docker-compose.prod.yml) o early-return abaixo nem chega aqui.
+    static $alreadyRan = false;
+    if ($alreadyRan) {
+        return;
+    }
+    $alreadyRan = true;
+
     if (!defined('MIGRATE_LOCK_NAME')) {
         define('MIGRATE_LOCK_NAME', 'cftv_migrate');
     }

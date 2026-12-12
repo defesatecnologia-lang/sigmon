@@ -54,6 +54,24 @@ try {
         $params[':secretaria_id'] = $usuarioSecretariaId;
     }
 
+    // Cache antes dos lookups de status/regiao por nome: a chave deriva
+    // apenas dos inputs brutos + escopo, entao um hit nao precisa pagar
+    // os 2 SELECTs de resolucao (status/regiao) nem montar o WHERE.
+    $alarmesCacheKey = 'alarmes:' . md5(implode('|', [
+        'alarmes',
+        (string)($usuarioSecretariaId ?? 0),
+        resolveUserAccessLevel($_SESSION['usuario'] ?? null),
+        $id, $status, $regiao, $conta, $nome, $busca,
+        $page, $perPage,
+    ]));
+
+    if (function_exists('apcu_fetch') && empty($_GET['nocache'])) {
+        $cached = apcu_fetch($alarmesCacheKey);
+        if (is_array($cached) && isset($cached['data'])) {
+            ApiResponse::paginated($cached['data'], $cached['page'], $cached['per_page'], $cached['total']);
+        }
+    }
+
     if ($id > 0) {
         $where[] = 'a.id = :id';
         $params[':id'] = $id;
@@ -133,22 +151,6 @@ try {
     }
 
     $whereSql = empty($where) ? '' : ('WHERE ' . implode(' AND ', $where) . $extraJoinWhere);
-
-    $cacheKeyParts = [
-        'alarmes',
-        (string)($usuarioSecretariaId ?? 0),
-        resolveUserAccessLevel($_SESSION['usuario'] ?? null),
-        $id, $status, $regiao, $conta, $nome, $busca,
-        $page, $perPage,
-    ];
-    $alarmesCacheKey = 'alarmes:' . md5(implode('|', $cacheKeyParts));
-
-    if (function_exists('apcu_fetch') && empty($_GET['nocache'])) {
-        $cached = apcu_fetch($alarmesCacheKey);
-        if (is_array($cached) && isset($cached['data'])) {
-            ApiResponse::paginated($cached['data'], $cached['page'], $cached['per_page'], $cached['total']);
-        }
-    }
 
     $countSql = "SELECT COUNT(*) AS total FROM central_alarmes a {$extraJoins} {$whereSql}";
     $countResult = $db->query($countSql, $params);

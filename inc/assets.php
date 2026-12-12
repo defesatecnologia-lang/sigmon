@@ -19,6 +19,21 @@ function vite_manifest(): array
         );
     }
 
+    // Cache APCu validado pelo mtime: o manifest muda a cada build, e o
+    // mtime (1 stat) e barato frente a ler+decodificar o JSON por request.
+    $mtime = filemtime($manifestPath);
+    if (function_exists('apcu_fetch')) {
+        $cached = apcu_fetch('vite_manifest');
+        if (
+            is_array($cached)
+            && ($cached['mtime'] ?? null) === $mtime
+            && is_array($cached['data'] ?? null)
+        ) {
+            $manifest = $cached['data'];
+            return $manifest;
+        }
+    }
+
     $content = file_get_contents($manifestPath);
     if ($content === false) {
         throw new RuntimeException('Falha ao ler dist/.vite/manifest.json.');
@@ -27,6 +42,9 @@ function vite_manifest(): array
     $manifest = json_decode($content, true);
     if (!is_array($manifest)) {
         throw new RuntimeException('Manifest do Vite invalido em dist/.vite/manifest.json.');
+    }
+    if (function_exists('apcu_store') && $mtime !== false) {
+        apcu_store('vite_manifest', ['mtime' => $mtime, 'data' => $manifest], 600);
     }
     return $manifest;
 }

@@ -247,7 +247,9 @@ class NotificacaoService
         }
 
         if (function_exists('apcu_store')) {
-            apcu_store($cacheKey, $count, 5);
+            // 60s (antes 5s): badge da navbar em toda pagina. Novas
+            // notificacoes podem atrasar ate 60s; lidas ja invalidam.
+            apcu_store($cacheKey, $count, 60);
         }
         return $count;
     }

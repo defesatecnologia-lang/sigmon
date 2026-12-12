@@ -77,10 +77,12 @@ document.addEventListener('DOMContentLoaded', function (): void {
       };
 
       const queryString = construirQueryString(filtros, pagina);
-      const timestamp = Date.now();
-      const url = queryString ? `${apiUrl}&${queryString}&_t=${timestamp}` : `${apiUrl}?_t=${timestamp}`;
+      const url = queryString ? `${apiUrl}&${queryString}` : apiUrl;
 
-      const response = await fetchWithTimeout(url, { cache: 'no-store' });
+      // Sem bypass de cache: o servidor responde GETs idempotentes com
+      // Cache-Control private max-age=10 (api/bootstrap-api.php) e o
+      // parametro _t/cache:no-store anulava isso a cada busca.
+      const response = await fetchWithTimeout(url);
 
       if (!response.ok) {
         throw new Error(`Erro HTTP: ${response.status}`);

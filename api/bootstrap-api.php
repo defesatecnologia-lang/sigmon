@@ -278,12 +278,19 @@ function executeApiRequest(?string $endpointOverride = null): void
         'alarmes', 'cameras', 'dashboard', 'cep_lookup', 'geocode',
         'locais', 'modelos_cameras', 'modelos_alarmes', 'notificacoes',
         'relatorios_cameras', 'servir_anexo', 'listar_anexos',
-        'auditoria_cameras', 'auditoria_painel', 'status', 'ping', 'relatorio_diario',
+        'auditoria_cameras', 'auditoria_painel', 'auditoria_alarmes', 'status', 'ping', 'relatorio_diario',
+        'manutencao_cameras', 'manutencao_alarmes',
     ];
     if (!in_array($endpoint, $publicEndpoints, true)) {
         requireApiAccessForEndpoint($endpoint);
     }
-    if (isset($_SESSION['usuario']) && isset($_SESSION['usuario']->id)) {
+    // setUserContext (@app_user_id/@app_origem) so e consumido pelas
+    // triggers de auditoria em INSERT/UPDATE/DELETE. Em GETs de leitura
+    // sao 2 statements desperdicados por request — so aplica em escrita.
+    // (GETs com escrita propria, ex.: cache de geocode/CEP, nao tem
+    // triggers de auditoria nas tabelas de cache.)
+    $isReadMethod = in_array(strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'), ['GET', 'HEAD'], true);
+    if (!$isReadMethod && isset($_SESSION['usuario']) && isset($_SESSION['usuario']->id)) {
         $db = db();
         $db->setUserContext((int)$_SESSION['usuario']->id, 'api');
     }

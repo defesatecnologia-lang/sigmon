@@ -28,8 +28,8 @@ if ($versaoDeploy === false || trim((string) $versaoDeploy) === '' || trim((stri
 <footer class="footer mt-auto py-3 bg-light">
     <div class="container text-center">
         <span class="text-muted">
-            <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/Logotipo.png"
-                 alt="SIGMON" class="footer-logo">
+            <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/Logotipo-256.webp"
+                 alt="SIGMON" class="footer-logo" width="84" height="28">
             <span class="footer-version ms-2">Vers&atilde;o <?= htmlspecialchars((string) $versaoDeploy, ENT_QUOTES, 'UTF-8') ?></span>
         </span>
     </div>
@@ -355,7 +355,12 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    handleUserActivity();
+    // Sem renovacao imediata no load: o carregamento da pagina ja
+    // atualizou ultimo_acesso no servidor (verificarTimeout), e um POST
+    // renovar_sessao aqui disputava o lock de sessao com o fetch de
+    // dados da propria pagina. A renovacao passa a ocorrer apenas na
+    // primeira atividade real do usuario (listeners acima, throttle 30s).
+    updateCountdownDisplay();
 
     startMainTimer();
 

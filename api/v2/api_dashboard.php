@@ -9,8 +9,16 @@ try {
 
     $currentUser = $_SESSION['usuario'];
 
-    $secretariaId = (int)($currentUser->secretaria_id ?? 0);
-    $dashboardCacheKey = "dashboard:{$secretariaId}";
+    // A chave de cache precisa refletir o escopo REAL da consulta:
+    // apenas nivel 'user' e restrito a secretaria; admin/supervisor veem
+    // o global. Antes a chave era dashboard:{secretaria_id do usuario},
+    // entao um admin com secretaria_id=X populava a mesma chave lida por
+    // um usuario 'user' da secretaria X (payload global p/ usuario restrito).
+    $usuarioSecretariaId = getUsuarioSecretariaId();
+    $escoparPorSecretaria = $usuarioSecretariaId !== null && resolveUserAccessLevel($_SESSION['usuario'] ?? null) === 'user';
+    $dashboardCacheKey = $escoparPorSecretaria
+        ? "dashboard:sec:{$usuarioSecretariaId}"
+        : 'dashboard:global';
 
     if (function_exists('apcu_fetch')) {
         $cached = apcu_fetch($dashboardCacheKey);
@@ -20,9 +28,6 @@ try {
     }
 
     $db = db();
-
-    $usuarioSecretariaId = getUsuarioSecretariaId();
-    $escoparPorSecretaria = $usuarioSecretariaId !== null && resolveUserAccessLevel($_SESSION['usuario'] ?? null) === 'user';
     $equipScope = '';
     $alarmScope = '';
     $equipParams = [];
