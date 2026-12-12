@@ -178,20 +178,9 @@ $listUsuarios = listarUsuarios($db);
     } else {
         initTooltips();
     }
-    // Confirmacao de acoes destrutivas via delegacao (substitui os
-    // antigos onclick inline, bloqueados pelo CSP). Guard por sessao:
-    // o script re-executa em visitas PJAX e nao deve duplicar o listener.
-    if (!window.__confirmDelegationBound) {
-        window.__confirmDelegationBound = true;
-        document.addEventListener('submit', function(e) {
-            var submitter = e.submitter;
-            var msg = submitter && submitter.getAttribute ? submitter.getAttribute('data-confirm') : null;
-            if (!msg && e.target && e.target.querySelector) {
-                var btn = e.target.querySelector('[data-confirm]');
-                msg = btn ? btn.getAttribute('data-confirm') : null;
-            }
-            if (msg && !confirm(msg)) e.preventDefault();
-        });
-    }
+    // Confirmacoes (data-confirm nos botoes) sao tratadas pela delegacao
+    // global do ui-utils com o modal do sistema (showConfirm) — nunca o
+    // confirm nativo do navegador. A delegacao e registrada uma unica vez
+    // no bundle principal e persiste entre visitas PJAX.
 })();
 </script>

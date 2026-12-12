@@ -4,6 +4,7 @@ import { initAutocomplete, type AutocompleteItem } from './utils/autocomplete-ut
 import { preencherCamposLocal } from './utils/alarme-local-fill';
 import { initMacMask } from './utils/mac-mask';
 import { initNovoModeloAlarme } from './utils/modelo-alarme-modal';
+import { reportInvalidForm } from './utils/ui-utils';
 
 (function (): void {
   let alarmes: Array<Record<string, unknown>> = [];
@@ -142,7 +143,8 @@ import { initNovoModeloAlarme } from './utils/modelo-alarme-modal';
 
     const form = event.currentTarget as HTMLFormElement;
     if (!form.checkValidity()) {
-      form.classList.add('was-validated');
+      // Toast do sistema (nunca o balao nativo do navegador) no primeiro erro.
+      reportInvalidForm(form);
       return;
     }
 

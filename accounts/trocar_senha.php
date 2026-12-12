@@ -52,7 +52,7 @@ unset($_SESSION['erro_troca_senha']);
                         </div>
                     <?php endif; ?>
                     
-                    <form method="post">
+                    <form method="post" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                         <div class="mb-3">
                             <label for="senha_atual" class="form-label">Senha Atual (Temporária)</label>

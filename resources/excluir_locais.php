@@ -74,7 +74,7 @@ $endereco = array_filter([
                         <?php endif; ?>
                     </dl>
 
-                    <form method="post" action="?page=action_excluir_locais">
+                    <form method="post" action="?page=action_excluir_locais" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= $h(getCsrfToken()) ?>">
                         <input type="hidden" name="id" value="<?= (int)$id_local ?>">
 

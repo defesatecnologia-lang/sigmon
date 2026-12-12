@@ -40,7 +40,7 @@ vite_page_js('notificacoes');
         </h1>
         <div>
             <?php if ($total > 0): ?>
-            <form method="post" action="?page=action_notificacoes" class="d-inline">
+            <form method="post" action="?page=action_notificacoes" class="d-inline" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="acao" value="marcar_todas_lidas">
                 <button type="submit" class="btn btn-outline-secondary btn-sm">
@@ -109,7 +109,7 @@ vite_page_js('notificacoes');
                             </a>
                             <?php endif; ?>
                             <?php if (!$n->lida): ?>
-<form method="post" action="?page=action_notificacoes" class="d-inline">
+<form method="post" action="?page=action_notificacoes" class="d-inline" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                 <input type="hidden" name="acao" value="marcar_lida">
                                 <input type="hidden" name="id" value="<?= (int)$n->id ?>">

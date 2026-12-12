@@ -5,6 +5,7 @@ import { limparContaInvalida, marcarContaInvalida } from './utils/alarme-conta-f
 import { initMacMask } from './utils/mac-mask';
 import { initNovoModeloAlarme } from './utils/modelo-alarme-modal';
 import type { SuccessModalAction } from './utils/showSuccessModal';
+import { reportInvalidForm } from './utils/ui-utils';
 
 (function (): void {
   let formDirty = false;
@@ -248,7 +249,8 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
     limparErroConta(form);
 
     if (!form.checkValidity()) {
-      form.classList.add('was-validated');
+      // Toast do sistema (nunca o balao nativo do navegador) no primeiro erro.
+      reportInvalidForm(form);
       return;
     }
 

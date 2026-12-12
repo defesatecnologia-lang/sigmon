@@ -204,7 +204,7 @@ vite_page_js('relatorio-diario');
 
                     <?php if ($ehTurnoAtual): ?>
                     <!-- Situação geral -->
-                    <form method="post" action="?page=action_relatorio_diario" class="mt-4">
+                    <form method="post" action="?page=action_relatorio_diario" class="mt-4" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="acao" value="situacao_geral">
                         <input type="hidden" name="relatorio_id" value="<?= (int)$relatorio->id ?>">
@@ -217,7 +217,7 @@ vite_page_js('relatorio-diario');
                     </form>
 
                     <!-- Passagem de turno -->
-                    <form method="post" action="?page=action_relatorio_diario" class="mt-4 border-top pt-4">
+                    <form method="post" action="?page=action_relatorio_diario" class="mt-4 border-top pt-4" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="acao" value="passagem_turno">
                         <input type="hidden" name="relatorio_id" value="<?= (int)$relatorio->id ?>">
@@ -318,7 +318,7 @@ vite_page_js('relatorio-diario');
                                 </div>
                                 <?php if ($ehTurnoAtual && (isset($_SESSION['usuario']) && ((int)$reg->created_by === $usuarioId || in_array($nivel, ['admin', 'supervisor'], true)))): ?>
                                 <div class="d-flex flex-column gap-1 flex-shrink-0">
-                                    <form method="post" action="?page=action_relatorio_diario" class="d-inline">
+                                    <form method="post" action="?page=action_relatorio_diario" class="d-inline" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                         <input type="hidden" name="acao" value="mudar_situacao">
                                         <input type="hidden" name="registro_id" value="<?= (int)$reg->id ?>">
@@ -330,7 +330,7 @@ vite_page_js('relatorio-diario');
                                             <?php endforeach; ?>
                                         </select>
                                     </form>
-                                    <form method="post" action="?page=action_relatorio_diario" class="d-inline">
+                                    <form method="post" action="?page=action_relatorio_diario" class="d-inline" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                         <input type="hidden" name="acao" value="excluir_registro">
                                         <input type="hidden" name="registro_id" value="<?= (int)$reg->id ?>">
@@ -357,7 +357,7 @@ vite_page_js('relatorio-diario');
                     <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i>Registrar acontecimento</h5>
                 </div>
                 <div class="card-body">
-                    <form method="post" action="?page=action_relatorio_diario" id="formRegistroRelatorio">
+                    <form method="post" action="?page=action_relatorio_diario" id="formRegistroRelatorio" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="acao" value="criar_registro">
                         <input type="hidden" name="relatorio_id" value="<?= (int)$relatorio->id ?>">
@@ -590,7 +590,7 @@ vite_page_js('relatorio-diario');
                 <div class="card-body">
                     <!-- Form nova anotação -->
                     <form method="post" action="?page=action_relatorio_diario" class="mb-3"
-                          data-anotacao-form="nova">
+                          data-anotacao-form="nova" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="acao" value="anotacao_criar">
                         <input type="hidden" name="anotacoes" value="<?= $mostrarArquivadas ? 'arquivadas' : '' ?>">
@@ -625,7 +625,7 @@ vite_page_js('relatorio-diario');
                                         </small>
                                     </div>
                                     <div class="d-flex gap-1 flex-shrink-0">
-                                        <form method="post" action="?page=action_relatorio_diario" class="d-inline">
+                                        <form method="post" action="?page=action_relatorio_diario" class="d-inline" novalidate>
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="acao" value="anotacao_arquivar">
                                             <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
@@ -635,7 +635,7 @@ vite_page_js('relatorio-diario');
                                                 <i class="fas fa-undo"></i>
                                             </button>
                                         </form>
-                                        <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-confirm="Excluir esta anotação permanentemente?">
+                                        <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-confirm="Excluir esta anotação permanentemente?" novalidate>
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="acao" value="anotacao_excluir">
                                             <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
@@ -678,7 +678,7 @@ vite_page_js('relatorio-diario');
                                         </small>
                                     </div>
                                     <div class="d-flex flex-column gap-1 flex-shrink-0 align-items-end">
-                                        <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-anotacao-status>
+                                        <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-anotacao-status novalidate>
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="acao" value="anotacao_mudar_status">
                                             <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
@@ -696,7 +696,7 @@ vite_page_js('relatorio-diario');
                                                     data-texto="<?= htmlspecialchars($a->texto ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                                 <i class="fas fa-edit"></i>
                                             </button>
-                                            <form method="post" action="?page=action_relatorio_diario" class="d-inline">
+                                            <form method="post" action="?page=action_relatorio_diario" class="d-inline" novalidate>
                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                 <input type="hidden" name="acao" value="anotacao_arquivar">
                                                 <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
@@ -705,7 +705,7 @@ vite_page_js('relatorio-diario');
                                                     <i class="fas fa-archive"></i>
                                                 </button>
                                             </form>
-                                            <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-confirm="Excluir esta anotação?">
+                                            <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-confirm="Excluir esta anotação?" novalidate>
                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                                 <input type="hidden" name="acao" value="anotacao_excluir">
                                                 <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
@@ -724,7 +724,7 @@ vite_page_js('relatorio-diario');
 
                     <!-- Form editar anotação (preenchido via JS) -->
                     <form method="post" action="?page=action_relatorio_diario" class="d-none mt-3 border-top pt-3"
-                          id="formEditarAnotacao" data-anotacao-form="editar">
+                          id="formEditarAnotacao" data-anotacao-form="editar" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="acao" value="anotacao_editar">
                         <input type="hidden" name="anotacao_id" id="editarAnotacaoId" value="">

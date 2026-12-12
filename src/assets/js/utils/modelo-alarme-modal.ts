@@ -80,8 +80,45 @@ function ensureModal(): HTMLElement {
   return modalEl as HTMLElement;
 }
 
+let modalFallbackVisivel = false;
+
+function hasBootstrapModal(): boolean {
+  return typeof window.bootstrap !== 'undefined' && typeof (window.bootstrap as unknown as { Modal?: unknown })?.Modal === 'function';
+}
+
+/** Exibe o modal do sistema sem Bootstrap JS (CSS puro) — nunca o prompt nativo. */
+function exibirModalFallback(modalEl: HTMLElement): void {
+  modalFallbackVisivel = true;
+  modalEl.style.display = 'block';
+  modalEl.classList.add('show');
+  modalEl.setAttribute('aria-modal', 'true');
+  modalEl.removeAttribute('aria-hidden');
+  document.body.classList.add('modal-open');
+  if (!document.querySelector('.modal-backdrop.show')) {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop fade show';
+    backdrop.id = 'modalNovoModeloAlarmeBackdrop';
+    backdrop.addEventListener('click', () => fecharModal(modalEl));
+    document.body.appendChild(backdrop);
+  }
+}
+
+function ocultarModalFallback(modalEl: HTMLElement): void {
+  modalFallbackVisivel = false;
+  modalEl.classList.remove('show');
+  modalEl.style.display = 'none';
+  modalEl.removeAttribute('aria-modal');
+  document.body.classList.remove('modal-open');
+  document.getElementById('modalNovoModeloAlarmeBackdrop')?.remove();
+  document.querySelectorAll('.modal-backdrop.show').forEach((b) => b.remove());
+}
+
 function fecharModal(modalEl: HTMLElement): void {
-  if (typeof window.bootstrap !== 'undefined' && window.bootstrap?.Modal) {
+  if (modalFallbackVisivel) {
+    ocultarModalFallback(modalEl);
+    return;
+  }
+  if (hasBootstrapModal()) {
     window.bootstrap.Modal.getInstance?.(modalEl)?.hide();
   }
 }
@@ -202,17 +239,15 @@ export function initNovoModeloAlarme(): void {
     const feedback = document.getElementById(FEEDBACK_ID);
     if (feedback) feedback.textContent = 'Informe o nome do modelo.';
 
-    if (typeof window.bootstrap !== 'undefined' && window.bootstrap?.Modal && modalEl) {
+    if (hasBootstrapModal()) {
       new window.bootstrap.Modal(modalEl).show();
       input?.focus();
       return;
     }
 
-    // Fallback sem Bootstrap JS: usa prompt nativo.
-    const nome = window.prompt('Nome do novo modelo de central:');
-    if (nome === null) return;
-    if (input) input.value = nome;
-    void salvarModelo(select);
+    // Sem Bootstrap JS: o mesmo modal do sistema via CSS puro (nunca prompt nativo).
+    exibirModalFallback(modalEl);
+    input?.focus();
   });
 
   const saveButton = document.getElementById(SAVE_BTN_ID);
