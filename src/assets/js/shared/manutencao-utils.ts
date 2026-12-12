@@ -45,6 +45,11 @@ import { escapeHtml } from '../utils/html';
 
   // === Message Utilities ===
   window.showMessage = function showMessage(type: string, text: string): void {
+    // Sucesso/info nao viram toast nas paginas de manutencao: a propria
+    // pagina ja reflete o resultado (OS criada/executando na lista,
+    // formulario limpo, secao de anexos aberta, historico atualizado).
+    // Apenas avisos de validacao e erros (warning/danger) usam toast.
+    if (type === 'success' || type === 'info') return;
     window.showToast(text, type as 'success' | 'danger' | 'warning' | 'info');
   };
 

@@ -120,6 +120,20 @@ describe('mensagens do sistema no lugar das do navegador', () => {
         expect(window.confirm).not.toHaveBeenCalled();
     });
 
+    it('manutencao: sucesso/info nao vira toast, warning/danger mantidos', async () => {
+        await import('../../src/assets/js/shared/manutencao-utils');
+        const toast = vi.fn();
+        window.showToast = toast;
+
+        window.showMessage('success', 'Manutenção registrada com sucesso.');
+        window.showMessage('success', 'Ordem de serviço cadastrada com sucesso.');
+        window.showMessage('info', 'Formulário limpo');
+        expect(toast).not.toHaveBeenCalled();
+
+        window.showMessage('warning', 'Selecione um alarme.');
+        expect(toast).toHaveBeenCalledWith('Selecione um alarme.', 'warning');
+    });
+
     it('novo modelo de alarme sem Bootstrap: modal do sistema, sem prompt nativo', () => {
         document.body.innerHTML = `
             <form id="formCadastroAlarme">
