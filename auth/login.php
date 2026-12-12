@@ -100,7 +100,7 @@ unset($_SESSION['error']);
 
 <div class="login-wrapper">
     <div class="login-card">
-        <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/tela_fundo.png"
+        <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/tela_fundo-640.webp"
              alt="SIGMON" class="login-logo">
         <hr>
         <form action="?page=action_login_submit" method="post">
@@ -128,6 +128,6 @@ unset($_SESSION['error']);
             </small>
         </div>
     </div>
-    <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/Logo_banner_sigmon.png"
+    <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/Logo_banner_sigmon-768.webp"
          alt="SIGMON — Sistema Integrado de Gestão e Monitoramento" class="login-banner">
 </div>

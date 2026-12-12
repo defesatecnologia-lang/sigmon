@@ -1,0 +1,73 @@
+Análise de lentidão — troca de páginas e relatórios
+Método: revisão estática do código (não há instância/DB rodando neste ambiente para medir tempos reais — docker ps vazio, porta 3306 sem listener). Os números abaixo são contagens de statements/requisições no código, não milissegundos medidos. Há um relatório anterior (docs/PERFORMANCE_REPORT.md, ago/2026) que conclui "performance boa por construção" — ele não considerou boot por requisição, lock de sessão, APCu por processo nem imagens; os achados abaixo divergem dele nesses pontos.
+Diagnóstico em uma frase
+Não é uma query lenta isolada: é custo fixo alto em toda requisição (boot PHP + sessão + migrations + rate-limit em DB), multiplicado por uma arquitetura MPA (reload completo a cada clique) com requisições extras em background competindo pelo mesmo lock de sessão — e um cache APCu que, na prática, quase não acerta.
+1. Boot por requisição (o maior custo fixo)
+Toda página e toda chamada de API executam, antes do trabalho real:
+Etapa	Statements SQL	Onde
+SET time_zone (nova conexão PDO a cada request, ATTR_PERSISTENT=false)	1	config/database.php:56,68,126
+runAutoMigrate(): CREATE TABLE IF NOT EXISTS migrations ×2, GET_LOCK, SELECT migrations, RELEASE_LOCK (+ glob() no disco)	5	inc/auto_migrate.php:38-93, database/runner.php:42-103
+Sessão única: SELECT 1 FROM user_sessions + SELECT da sessão válida	2	inc/single_session.php:35-48,157
+API apenas: auto-migrate roda de novo (o public/index.php:19-20 já rodou; api/bootstrap-api.php:22 repete)	+5	public/index.php, api/bootstrap-api.php
+API apenas: setUserContext = 2× SET @app_... (só necessário em escrita, p/ triggers de auditoria)	2	api/bootstrap-api.php:286-289, config/database.php:160-164
+API apenas: RateLimiter em DB = probe SELECT 1 FROM rate_limits + SELECT + INSERT ... ON DUPLICATE KEY	3	src/Api/RateLimiter.php:294-321,346-398
+Total contado: ~9 statements de overhead antes de uma página HTML renderizar qualquer coisa útil; ~18–20 numa chamada de API (relatório incluso), sendo ~18 só de overhead mesmo com hit de cache no endpoint. O SIGMON_AUTO_MIGRATE=0 existe como válvula (inc/auto_migrate.php:44-50), mas não está setado em nenhum compose/.env — o padrão é ligado sempre.
+2. Lock de sessão serializa o próprio usuário
+session_start() (inc/security.php:31, handler em arquivo) trava a sessão até o session_write_close(). Em GETs ele só fecha tarde (lista writeCloseEndpoints em api/bootstrap-api.php:277-295 não cobre manutencao_*, auditoria_alarmes, session_check, renovar_sessao...). Pior: o inc/footer.php:358 chama handleUserActivity() no DOMContentLoaded → POST renovar_sessao em toda navegação (o throttle de 30s é em memória da página, zera a cada reload), disputando o lock e um worker PHP-FPM com o fetch de dados da própria página (dashboard/relatório). Some session_check a cada 30s (inc/footer.php:366-392) e, na home, polling do dashboard a cada 30s (src/assets/js/home_dashboard.ts:199-206).
+3. APCu por processo = cache que quase não funciona
+Em PHP-FPM/Apache prefork, o APCu é por processo filho. O Dockerfile.nginx não altera o pool default (pm dinâmico, 5 children), então um entry gravado pelo child A é invisível para B–E: hit rate ≈ 1/5, com TTLs curtos por cima (dashboard 60s, relatórios 60s, notif_count 5s, session_valid 5s). Isso afeta todos os caches "existentes": api_dashboard.php:15-20,217-219, relatórios, lookups (300s), etc. (apc.shm_size=32M também é pequeno.)
+4. Troca de página (frontend)
+- MPA sem SPA/prefetch: cada clique = documento HTML completo via public/index.php → boot do item 1 + navbar (que faz COUNT(*) de notificações não lidas em toda página supervisor/admin: inc/navbar.php:67-76, cache APCu de 5s por processo) + footer com SW.
+- CSS render-blocking em toda página: Bootstrap 106K + FontAwesome 81K + main 22K (~210K raw; inc/header.php:15-29), mitigado por brotli e cache immutable de 1 ano após a primeira visita.
+- JS global: bootstrap-js 81K + bundle main importando 8 chunks (incl. file-upload, manutencao-utils, dashboard-charts) em toda página, até login (src/assets/js/main.ts, inc/header.php:59-67). Chart.js (207K) está corretamente isolado só na home.
+- Imagens do layout gigantescas (achado prático mais barato de corrigir): logo da navbar 1,5 MB / 2172px exibida a 40px de altura; logo do rodapé 1,0 MB exibida a 28px; banner da home 1,5 MB exibido a 88px. Primeira visita baixa ~2,5–4 MB só de logos (public/images/logo_sigmon.png, Logotipo.png, Logo_banner_sigmon.png).
+- Service Worker: registro + update() a cada load (inc/header.php:72-78) e precache de install com 57 URLs / ~1,07 MB; navegação é sempre network-only (correto p/ frescor, não ajuda a velocidade).
+5. Relatórios
+- Cliente anula o cache HTTP: relatorios.ts:80-83 usa cache: 'no-store' + &_t=Date.now() — o Cache-Control: private, max-age=10 do servidor (api/bootstrap-api.php:202) nunca é aproveitado (padrão repetido em manutenção/lista).
+- Query de câmeras: COUNT(*) + SELECT com 13 LEFT JOINs, ORDER BY data_instalacao DESC LIMIT 50 OFFSET (api/v2/api_relatorios_cameras.php:87-167). Índices são razoáveis (idx_equip_data_instalacao etc.), mas paginação por OFFSET degrada em páginas profundas e a busca e.ip LIKE '%termo%' (placeholder do campo é "IP do equipamento") não usa índice → full scan.
+- Página do relatório busca todos os locais sem cache (LocaisService::getAllLocais, src/Services/LocaisService.php:147-151) e embute a lista inteira como JSON no HTML (resources/relatorios_cameras.php:15,28); getRegioesList() também não tem cache (LookupService.php:116-120) — só status tem.
+- Relatório de alarmes usa api_alarmes.php, que faz 2 lookups (status/regiao por nome) antes de consultar o cache APCu.
+- Payload traz ~40 campos/linha mesmo com colunas ocultadas pelo usuário (ocultação é só classe CSS no cliente, relatorios.ts:356-384).
+6. Home/dashboard
+api_dashboard.php executa 9 queries sequenciais — vários GROUP BY sobre equipamentos/central_alarmes/equipamentos_manutencoes inteiros (linhas 53–201) — a cada carga e a cada refresh de 30s, com cache APCu por processo (item 3). É provavelmente o endpoint mais pesado em tempo real. Observação de corretude: a chave dashboard:{secretaria_id} não inclui o nível de acesso, mas as queries só aplicam escopo para nível user — admin com secretaria_id = X pode popular a chave que um usuário user da secretaria X lê.
+7. Infra (prod)
+Container app com 1 CPU / 1 GB e FPM default de 5 children (docker-compose.prod.yml), MySQL com teto próprio de 1 CPU; o log_format do nginx (docker/nginx.conf:16-18) não registra $request_time/$upstream_response_time — hoje nem dá para medir pela log. Em dev, Apache + bind mount (WSL2) + Xdebug habilitado na imagem (Dockerfile:98-100) adicionam latência própria que não existe em prod.
+Ordem recomendada de correção
+Quick wins (horas, sem mudar arquitetura):
+1. SIGMON_AUTO_MIGRATE=0 em prod (migration no deploy) + guard de instância única por request — elimina ~10 statements das APIs.
+2. Redimensionar logos p/ WebP ~240px (navbar/footer/banner) — corta MBs da primeira visita.
+3. Remover &_t=/no-store dos GETs de relatório e deixar o Cache-Control do servidor valer.
+4. session_write_close() cedo nos GETs read-only (listas de writeCloseEndpoints ampliada) e renovar_sessao só após atividade real, não no load.
+5. setUserContext só em métodos de escrita; TTL de session_valid 5s→120s.
+Médio prazo:
+6. Redis/Memcached compartilhado substituindo APCu (dashboard, relatórios, lookups, rate-limit, session_valid) — sem isso, todo cache atual é loteria entre processes. RateLimiter sair do MySQL.
+7. Dashboard: consolidar 9 queries → 2–3 ou cache compartilhado com TTL maior; corrigir a chave sem nível.
+8. Relatório: autocomplete de locais sob demanda (não embutir todos no HTML), cache em getRegioesList/getAllLocais, projeção de colunas no servidor, busca de IP exata/prefixo, keyset pagination se o OFFSET pesar.
+Estrutural: navegação parcial tipo SPA/Turbo com prefetch das páginas do menu — é o que realmente elimina o custo do item 1+4 a cada clique.
+Para confirmar com medição (antes/depois de cada item): curl -w '%{time_total} %{size_download}' na página HTML vs api_relatorios_cameras, waterfall do DevTools (esperar ver renovar_sessao serializando com o fetch de dados), EXPLAIN no SELECT do relatório com LIKE '%...%', e ligar $upstream_response_time no nginx + slow log do MySQL.
+Se quiser, implemento os quick wins (1–5) — são mudanças localizadas em api/bootstrap-api.php, public/index.php, inc/footer.php e nas imagens, com ganho mensurável imediato.
+
+---
+
+## Correções aplicadas (2026-12-12)
+
+Quick wins 1–5 aplicados, mais itens de baixo risco do médio prazo:
+
+1. **Auto-migrate:** guard por request em `runAutoMigrate()` (`inc/auto_migrate.php`) — a API não paga mais o boot duplicado de `public/index.php` + `api/bootstrap-api.php`. Em prod, `SIGMON_AUTO_MIGRATE=0` (`docker-compose.prod.yml`) e as migrations rodam 1× no startup do container (`docker/nginx-entrypoint.sh` → `php database/migrate.php`, não-fatal com log). Dev continua com auto-migrate ligado.
+2. **Imagens:** logos otimizados para WebP com cache-busting no nome — `logo_sigmon-384.webp` (1,5 MB → 28 KB), `Logotipo-256.webp` (1,0 MB → 11 KB), `Logo_banner_sigmon-768.webp` (1,5 MB → 81 KB), `tela_fundo-640.webp` (950 KB → 66 KB). Referências em `inc/navbar.php`, `inc/footer.php`, `resources/home.php`, `auth/login.php` (com width/height p/ evitar CLS). Os PNGs originais foram mantidos apenas para a referência no README.
+3. **Relatório de câmeras:** removidos `&_t=Date.now()` e `cache: 'no-store'` (`src/assets/js/relatorios.ts`) — vale o `Cache-Control: private, max-age=10` do servidor.
+4. **Sessão:** `manutencao_cameras`, `manutencao_alarmes` e `auditoria_alarmes` entraram em `writeCloseEndpoints` (`api/bootstrap-api.php`); `inc/footer.php` não dispara mais `renovar_sessao` no load (o carregamento da página já atualiza `ultimo_acesso`; renovação só na 1ª atividade real).
+5. **setUserContext** só em métodos de escrita (GETs de leitura não pagam os 2 `SET`s); TTL do cache `session_valid` 5s → 60s, com a invalidação corrigida para varrer o prefixo `session_valid:{id}:` (o delete anterior sem o sufixo do hash nunca casava com as chaves reais).
+6. **Caches adicionados:** `getRegioesList()` (APCu 300s, `LookupService`), `getAllLocais()` (APCu 300s + invalidação em create/update/softDelete, `LocaisService`), `notif_count` 5s → 60s (`NotificacaoService`), manifest do Vite no APCu validado por mtime (`inc/assets.php`).
+7. **Dashboard:** chave de cache por escopo real (`dashboard:global` × `dashboard:sec:{id}`) — corrige o vazamento de payload global p/ usuário restrito da mesma secretaria.
+8. **api_alarmes:** hit de cache APCu antes dos lookups de status/região por nome (a chave deriva dos inputs brutos + escopo).
+
+Verificação: `php -l` limpo nos arquivos alterados, `sh -n`/shellcheck no entrypoint, `npm run build` OK, PHPUnit Unit 216/216 e Vitest 152/152. Testes Api/Integration exigem MySQL (indisponível neste ambiente) e não foram rodados.
+
+### Pendente (exige decisão/infra, não aplicado)
+
+- **Redis/Memcached compartilhado** substituindo o APCu por processo (dashboard, relatórios, lookups, rate-limit, `session_valid`) e tirar o `RateLimiter` do MySQL — maior ganho restante de backend, mas adiciona um serviço ao compose.
+- Dashboard: consolidar as 9 queries agregadas / TTL maior com cache compartilhado.
+- Relatório: autocomplete de locais sob demanda (hoje a lista inteira vai embutida no HTML, agora cacheada no servidor), projeção de colunas no servidor, busca de IP exata/prefixo, keyset pagination.
+- Navegação parcial (SPA/Turbo) com prefetch — elimina o reload MPA a cada clique.
+- Medição antes/depois em ambiente com DB (curl `-w`, `$upstream_response_time` no nginx, slow log).

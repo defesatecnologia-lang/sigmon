@@ -101,6 +101,10 @@ services:
       SIGMON_SESSION_TIMEOUT: 3600
       SIGMON_SESSION_ABSOLUTE_TIMEOUT: 28800
       SIGMON_CSP_ALLOW_INLINE_STYLES: 0
+      # Migrations rodam 1x no startup (docker/nginx-entrypoint.sh), nao a
+      # cada requisicao web/API. Para aplicar manualmente apos um deploy
+      # sem restart: use um shell no container `php database/migrate.php`.
+      SIGMON_AUTO_MIGRATE: "0"
       SENTRY_DSN: ${SENTRY_DSN:-}
       # Origens CORS permitidas. Vazio = somente a propria origem (recomendado em intranet).
       APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-}

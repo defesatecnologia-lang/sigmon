@@ -47,6 +47,41 @@ function ensureUserSessionsTable(database $db): void
     $checked = true;
 }
 
+/**
+ * Invalida as chaves `session_valid:{usuarioId}:{hash}` do APCu.
+ * O delete direto de `session_valid:{usuarioId}` (sem o sufixo do hash)
+ * nunca casava com as chaves reais — a invalidacao dependia so do TTL.
+ * Com a varredura por prefixo, o TTL pode ser maior sem adiar a
+ * deteccao de login concorrente (mesmo padrao de invalidateCachePrefix
+ * em inc/security.php). Nota: APCu e por processo FPM/Apache; a
+ * varredura so alcanca o cache do processo atual.
+ */
+function invalidateSessionValidCache(int $usuarioId): void
+{
+    if (!function_exists('apcu_delete')) {
+        return;
+    }
+    apcu_delete("session_valid:{$usuarioId}");
+    if (!function_exists('apcu_cache_info')) {
+        return;
+    }
+    $prefix = "session_valid:{$usuarioId}:";
+    $cache = apcu_cache_info(false);
+    if (empty($cache['cache_list'])) {
+        return;
+    }
+    $keys = [];
+    foreach ($cache['cache_list'] as $entry) {
+        $key = $entry['info'] ?? $entry['key'] ?? null;
+        if (is_string($key) && str_starts_with($key, $prefix)) {
+            $keys[] = $key;
+        }
+    }
+    if (!empty($keys)) {
+        apcu_delete($keys);
+    }
+}
+
 function createSessionToken(): string
 {
     return bin2hex(random_bytes(32));
@@ -56,9 +91,7 @@ function registerUniqueSession(database $db, int $usuarioId, string $token): voi
 {
     ensureUserSessionsTable($db);
 
-    if (function_exists('apcu_delete')) {
-        apcu_delete("session_valid:{$usuarioId}");
-    }
+    invalidateSessionValidCache($usuarioId);
 
     $pdo = $db->getConnection();
     $lockName = 'user_session_' . $usuarioId;
@@ -112,9 +145,7 @@ function invalidateUniqueSession(database $db, int $usuarioId, ?string $token = 
 {
     ensureUserSessionsTable($db);
 
-    if (function_exists('apcu_delete')) {
-        apcu_delete("session_valid:{$usuarioId}");
-    }
+    invalidateSessionValidCache($usuarioId);
 
     if ($token) {
         $db->query(
@@ -233,7 +264,10 @@ function isUniqueSessionValid(database $db, int $usuarioId, ?string $token): boo
     }
 
     if (function_exists('apcu_store')) {
-        apcu_store($cacheKey, true, 5);
+        // TTL 60s (antes 5s): a cada request pagava 1 SELECT em
+        // user_sessions. Login concorrente invalida via
+        // invalidateSessionValidCache() (prefixo), nao depende do TTL.
+        apcu_store($cacheKey, true, 60);
     }
 
     return true;

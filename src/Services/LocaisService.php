@@ -146,8 +146,29 @@ class LocaisService
 
     public function getAllLocais(): array
     {
+        // Lista completa de locais (autocomplete de relatorios/listas):
+        // cacheada 300s — antes era SELECT de toda a tabela a cada pagina.
+        // Invalidada em create/update/softDelete logo abaixo.
+        $cacheKey = 'locais_all';
+        if (function_exists('apcu_fetch')) {
+            $cached = apcu_fetch($cacheKey);
+            if (is_array($cached)) {
+                return $cached;
+            }
+        }
         $result = $this->db->query("SELECT id, nome FROM locais WHERE deleted_at IS NULL ORDER BY nome");
-        return $result['status'] === 'success' ? $result['data'] : [];
+        $data = $result['status'] === 'success' ? $result['data'] : [];
+        if (function_exists('apcu_store') && !empty($data)) {
+            apcu_store($cacheKey, $data, 300);
+        }
+        return $data;
+    }
+
+    private function invalidateLocaisListCache(): void
+    {
+        if (function_exists('apcu_delete')) {
+            apcu_delete('locais_all');
+        }
     }
 
     public function getByTipoNome(string $tipoNome, string $search = '', int $page = 1, int $perPage = 20, ?int $regiaoId = null): array
@@ -216,7 +237,11 @@ class LocaisService
 
         $sql = "UPDATE locais SET deleted_at = NOW() WHERE id = ? AND deleted_at IS NULL";
         $result = $this->db->query($sql, [$id]);
-        return $result['status'] === 'success' && (int)($result['affected_rows'] ?? 0) > 0;
+        $deleted = $result['status'] === 'success' && (int)($result['affected_rows'] ?? 0) > 0;
+        if ($deleted) {
+            $this->invalidateLocaisListCache();
+        }
+        return $deleted;
     }
 
     public function create(array $data): int
@@ -289,6 +314,7 @@ class LocaisService
                 $stmt->execute();
                 $newId = (int)$pdo->lastInsertId();
                 $this->db->commit();
+                $this->invalidateLocaisListCache();
                 return $newId;
             } catch (\PDOException $e) {
                 if ($this->db->inTransaction()) {
@@ -317,6 +343,7 @@ class LocaisService
         // Fallback legacy: mock em testes Unit (sem PDO real).
         $result = $this->db->query($sql, $params);
         if ($result['status'] === 'success') {
+            $this->invalidateLocaisListCache();
             return (int)($this->db->lastInsertId() ?? 0);
         }
         return 0;
@@ -392,6 +419,7 @@ class LocaisService
                     $stmt->bindValue($i + 1, $value, $paramType);
                 }
                 $stmt->execute();
+                $this->invalidateLocaisListCache();
                 return true;
             } catch (\PDOException $e) {
                 if ($this->isDuplicateError($e)) {
@@ -404,7 +432,11 @@ class LocaisService
 
         // Fallback legacy: mock em testes Unit (sem PDO real).
         $result = $this->db->query($sql, $params);
-        return $result['status'] === 'success';
+        $updated = $result['status'] === 'success';
+        if ($updated) {
+            $this->invalidateLocaisListCache();
+        }
+        return $updated;
     }
 
     private function applyFiltersWhere(array $filters, array &$where, array &$params): void
