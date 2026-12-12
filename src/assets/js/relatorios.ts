@@ -11,11 +11,8 @@ document.addEventListener('DOMContentLoaded', function (): void {
 
   const apiUrl: string = `${window.APP_API_BASE}api_relatorios_cameras`;
   const itensPorPagina: number = 50;
-  const pageEl = document.querySelector('.relatorio-cameras-page') as HTMLElement | null;
-  let locaisList: Array<{id: number; nome: string}> = [];
-  if (pageEl?.dataset.locais) {
-    try { locaisList = JSON.parse(pageEl.dataset.locais); } catch { locaisList = []; }
-  }
+  // Locais via autocomplete sob demanda (api_locais?q=) — antes a pagina
+  // embutia TODOS os locais no HTML (data-locais) e filtrava no cliente.
   let paginaAtual: number = 1;
   let totalItens: number = 0;
   let _resizeObserver: ResizeObserver | null = null;
@@ -517,22 +514,37 @@ document.addEventListener('DOMContentLoaded', function (): void {
   const localHidden = document.getElementById('local_id') as HTMLInputElement;
   const localSuggestions = document.getElementById('localSuggestions') as HTMLElement;
 
+  let localSearchTimer: ReturnType<typeof setTimeout> | null = null;
+  let localSearchSeq = 0;
   localInput.addEventListener('input', function () {
     const term = this.value.trim();
     if (term.length < 3) {
       localSuggestions.classList.add('d-none');
       return;
     }
-    const lower = term.toLowerCase();
-    const filtered = locaisList.filter(l => l.nome.toLowerCase().includes(lower));
-    if (filtered.length === 0) {
-      localSuggestions.classList.add('d-none');
-      return;
-    }
-    localSuggestions.innerHTML = filtered.map(l =>
-      `<button type="button" class="list-group-item list-group-item-action" data-id="${l.id}" data-nome="${escapeHtml(l.nome)}">${escapeHtml(l.nome)}</button>`
-    ).join('');
-    localSuggestions.classList.remove('d-none');
+    if (localSearchTimer) clearTimeout(localSearchTimer);
+    const seq = ++localSearchSeq;
+    localSearchTimer = setTimeout(async () => {
+      try {
+        const resp = await fetchWithTimeout(
+          `${window.APP_API_BASE}api_locais&q=${encodeURIComponent(term)}&limit=20`
+        );
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const payload = await resp.json() as { data?: { data?: Array<{ id: number; nome: string }> } };
+        if (seq !== localSearchSeq) return; // resposta obsoleta (digitacao continuou)
+        const rows = Array.isArray(payload?.data?.data) ? payload.data.data : [];
+        if (rows.length === 0) {
+          localSuggestions.classList.add('d-none');
+          return;
+        }
+        localSuggestions.innerHTML = rows.map(l =>
+          `<button type="button" class="list-group-item list-group-item-action" data-id="${l.id}" data-nome="${escapeHtml(l.nome)}">${escapeHtml(l.nome)}</button>`
+        ).join('');
+        localSuggestions.classList.remove('d-none');
+      } catch {
+        if (seq === localSearchSeq) localSuggestions.classList.add('d-none');
+      }
+    }, 250);
   });
 
   localSuggestions.addEventListener('click', function (e: Event) {

@@ -1,5 +1,4 @@
 <?php
-use App\Services\LocaisService;
 use App\Services\LookupService;
 
 require_once __DIR__ . '/../inc/check_access.php';
@@ -8,24 +7,23 @@ require_once __DIR__ . '/../config/database.php';
 requererAcesso('supervisor');
 
 try {
-    $db = db();
-    $locaisService = new LocaisService($db);
+    // Locais NAO sao mais embutidos no HTML: o autocomplete busca sob
+    // demanda em api_locais?q=... (ver relatorios.ts). Antes, esta pagina
+    // fazia SELECT de todos os locais e serializava id+nome no atributo
+    // data-locais a cada carregamento.
     $lookup = new LookupService();
     $statusList = $lookup->getStatusList();
-    $locaisList = $locaisService->getAllLocais();
     $regioesList = $lookup->getRegioesList();
 } catch (Exception $e) {
     error_log("Erro ao carregar dados para relatorio de cameras: " . $e->getMessage());
     $statusList = [];
-    $locaisList = [];
     $regioesList = [];
 }
 ?>
 
 <?php vite_page_css('relatorios-cameras'); ?>
 
-<div class="container-fluid mt-4 mb-4 relatorio-cameras-page"
-     data-locais='<?= json_encode(array_map(fn($l) => ['id' => (int)$l->id, 'nome' => $l->nome], $locaisList), JSON_HEX_APOS | JSON_HEX_QUOT) ?>'>
+<div class="container-fluid mt-4 mb-4 relatorio-cameras-page">
     <div class="row mb-4">
         <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>

@@ -71,3 +71,34 @@ Verificação: `php -l` limpo nos arquivos alterados, `sh -n`/shellcheck no entr
 - Relatório: autocomplete de locais sob demanda (hoje a lista inteira vai embutida no HTML, agora cacheada no servidor), projeção de colunas no servidor, busca de IP exata/prefixo, keyset pagination.
 - Navegação parcial (SPA/Turbo) com prefetch — elimina o reload MPA a cada clique.
 - Medição antes/depois em ambiente com DB (curl `-w`, `$upstream_response_time` no nginx, slow log).
+
+---
+
+## Rodada 2 (2026-12-12, ambiente dev dockerizado com massa de teste)
+
+Aplicado sobre o ambiente `docker-compose.yml` com DB populado (10 mil equipamentos, 20 mil manutenções de equipamentos, 3 mil alarmes, 8 mil manutenções de alarmes, 400 locais — massa apenas no volume local, fora do repo):
+
+1. **Migration `2026_12_12_120000_add_performance_indexes`**: índices `equipamentos(deleted_at, data_instalacao)` (relatório deixa de fazer filesort — confirmado via `EXPLAIN`), `equipamentos_manutencoes(data_hora)` e `alarmes_manutencoes(data_hora)` (dashboard). Aplicada automaticamente pelo auto-migrate do dev e pelo entrypoint em prod.
+2. **Dashboard consolidado** (`api/v2/api_dashboard.php`): 9 queries → 6. Status/tipo/tipo_camera de equipamentos em 1 GROUP BY (agregação em PHP, shapes de saída idênticos); atrasadas+resolvidos+em_analise de alarmes em 1 varredura; subquery de "problemas" restrita aos equipamentos em MANUTENCAO (antes agrupava todas as manutenções). TTL do cache 60s → 300s.
+3. **RateLimiter em GET via arquivo** (`api/bootstrap-api.php`): token bucket em `storage/ratelimit` (FS compartilhado + flock), eliminando probe+SELECT+INSERT no DB por request GET. Escrita segue no DB (sliding window).
+4. **Relatório de câmeras**: busca por IP com cara de IP (só dígitos/pontos) vira prefixo `LIKE 'termo%'` usando `idx_equip_ip`; texto livre mantém substring. Autocomplete de locais sob demanda via `api_locais?q=` com debounce (250 ms) na página — removidos o `SELECT` de todos os locais e o atributo `data-locais` do HTML. `api_locais` passa a restringir por secretaria apenas o nível `user` (supervisor volta a ter acesso global, como no restante do sistema).
+5. **nginx**: `log_format main` agora registra `rt=$request_time urt=$upstream_response_time`.
+
+### Medições (dev local, máquina rápida, DB com massa acima — valores relativos)
+
+| Chamada | Antes | Depois |
+| --- | --- | --- |
+| dashboard cold (miss) | ~483 ms | ~420 ms |
+| dashboard warm (hit) | 50–140 ms | 20–41 ms |
+| relatórios página 150 (`OFFSET 7450`) | ~211 ms | ~126 ms |
+| relatórios pesquisa `10.5.` | ~72 ms | ~29 ms |
+
+Equivalência validada: agregados do dashboard idênticos (stats/tipos/status — conferido via SQL e via API), conjunto de "problemas" idêntico nas duas direções (`EXCEPT` = 0/0; a ordem dos 5 primeiros difere só por empate de timestamp na massa seed), pesquisa `10.5.` com total e IPs idênticos (500).
+
+Verificação: `php -l` limpo, `npm run build` OK, PHPUnit Unit 216/216, Vitest 152/152, smoke no ambiente dockerizado (login, home, relatórios, APIs, `renovar_sessao` POST).
+
+### Ainda pendente
+
+- Redis/Memcached compartilhado (substituir APCu por processo) — continua sendo o maior ganho restante de backend; exige novo serviço no compose + extensão redis nas imagens.
+- Projeção de colunas no servidor e keyset pagination nos relatórios.
+- Navegação parcial (SPA/Turbo) com prefetch.
