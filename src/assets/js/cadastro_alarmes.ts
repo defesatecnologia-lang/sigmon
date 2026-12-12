@@ -9,6 +9,10 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
 (function (): void {
   let formDirty = false;
   let savedAlarmeId: string | null = null;
+  let contaTimer: ReturnType<typeof setTimeout> | null = null;
+  let contaSeq = 0;
+  let contaAbort: AbortController | null = null;
+  let contaVerificada: { valor: string; existe: boolean } | null = null;
 
   function getApiBase(): string {
     return window.APP_API_BASE || '';
@@ -34,11 +38,83 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
     input?.focus();
   }
 
+  function normalizarConta(valor: string): string | null {
+    const t = valor.trim();
+    if (!/^\d+$/.test(t) || Number(t) < 1) return null;
+    return String(Number(t));
+  }
+
+  /**
+   * Verificacao dinamica de duplicidade da conta (api_alarmes?conta= exato).
+   * Retorna true se a conta ja existe. Falha de rede/abort retorna false
+   * (fail-open): o servidor revalida no salvar.
+   */
+  async function verificarContaDisponivel(input: HTMLInputElement): Promise<boolean> {
+    const valor = normalizarConta(input.value);
+    if (!valor) return false;
+    if (contaVerificada && contaVerificada.valor === valor) return contaVerificada.existe;
+
+    contaAbort?.abort();
+    const controller = new AbortController();
+    contaAbort = controller;
+    const seq = ++contaSeq;
+
+    try {
+      const response = await fetchWithTimeout(
+        `${getApiBase()}api_alarmes&conta=${encodeURIComponent(valor)}&per_page=1&nocache=1`,
+        { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store', signal: controller.signal }
+      );
+      if (!response.ok) return false;
+      const payload = await response.json() as { success?: boolean; data?: unknown; pagination?: { total?: number } };
+      if (seq !== contaSeq) return false;
+      const total = Number(payload?.pagination?.total ?? (Array.isArray(payload.data) ? payload.data.length : 0));
+      const existe = payload?.success === true && total > 0;
+      contaVerificada = { valor, existe };
+
+      if (normalizarConta(input.value) === valor) {
+        if (existe) {
+          marcarContaInvalida(input, `Já existe um alarme cadastrado com a conta ${valor}.`, 'alarmeContaFeedback');
+        } else {
+          limparContaInvalida(input);
+          const feedback = document.getElementById('alarmeContaFeedback');
+          if (feedback) feedback.textContent = 'Informe a conta.';
+        }
+      }
+      return existe;
+    } catch {
+      return false;
+    }
+  }
+
+  function agendarVerificacaoConta(input: HTMLInputElement): void {
+    if (contaTimer) {
+      clearTimeout(contaTimer);
+      contaTimer = null;
+    }
+    const valor = normalizarConta(input.value);
+    if (contaVerificada && valor !== contaVerificada.valor) {
+      contaVerificada = null;
+    }
+    if (!valor || (contaVerificada && contaVerificada.valor === valor)) return;
+    contaTimer = setTimeout(() => {
+      contaTimer = null;
+      void verificarContaDisponivel(input);
+    }, 400);
+  }
+
   function setupContaField(form: HTMLFormElement): void {
     const input = campoConta(form);
     input?.addEventListener('input', () => {
       if (input.classList.contains('is-invalid')) {
         limparContaInvalida(input);
+      }
+      agendarVerificacaoConta(input);
+    });
+    input?.addEventListener('blur', () => {
+      if (contaTimer) {
+        clearTimeout(contaTimer);
+        contaTimer = null;
+        void verificarContaDisponivel(input);
       }
     });
   }
@@ -128,6 +204,7 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
     }
 
     savedAlarmeId = null;
+    contaVerificada = null;
 
     window.showToast('Cadastro concluído! Você já pode cadastrar um novo alarme.', 'success');
 
@@ -161,6 +238,13 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
     event.preventDefault();
 
     const form = event.currentTarget as HTMLFormElement;
+
+    const contaInput = campoConta(form);
+    if (contaInput && await verificarContaDisponivel(contaInput)) {
+      contaInput.focus();
+      return;
+    }
+
     limparErroConta(form);
 
     if (!form.checkValidity()) {
@@ -199,6 +283,7 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
       }
 
       formDirty = false;
+      contaVerificada = null;
       const idResponse = result.data?.resource?.alarme_id ?? result.data?.id;
       savedAlarmeId = idResponse !== null && idResponse !== undefined && String(idResponse).trim() !== ''
         ? String(idResponse)

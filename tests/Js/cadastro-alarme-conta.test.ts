@@ -12,6 +12,7 @@ describe('Cadastro de alarmes — campo conta com erro', () => {
             <form id="formCadastroAlarme">
                 <input type="number" name="conta" id="alarmeConta" min="1" required>
                 <div class="invalid-feedback" id="alarmeContaFeedback">Informe a conta.</div>
+                <div class="valid-feedback" id="alarmeContaOkFeedback">Conta disponível.</div>
                 <input type="text" name="local" id="nome_local" required value="Central Norte">
                 <button id="btnSubmit" type="submit"></button>
             </form>
@@ -31,12 +32,35 @@ describe('Cadastro de alarmes — campo conta com erro', () => {
         feedback = document.getElementById('alarmeContaFeedback') as HTMLElement;
     });
 
-    it('marca o campo em vermelho quando a API informa conta duplicada', async () => {
-        (window.fetchWithTimeout as any).mockResolvedValue({
-            ok: false,
-            status: 422,
-            json: async () => ({ success: false, message: 'Ja existe um alarme cadastrado com a conta 12345.' })
+    // Verificacao dinamica (api_alarmes?conta=) responde disponivel; o erro
+    // so vem do POST de cadastro (revalidacao do servidor).
+    function mockPostDuplicado() {
+        (window.fetchWithTimeout as any).mockImplementation(async (url: string) => {
+            if (String(url).includes('api_alarmes')) {
+                return { ok: true, json: async () => ({ success: true, data: [], pagination: { total: 0 } }) };
+            }
+            return {
+                ok: false,
+                status: 422,
+                json: async () => ({ success: false, message: 'Ja existe um alarme cadastrado com a conta 12345.' })
+            };
         });
+    }
+
+    function mockExistenciaConta(total: number) {
+        (window.fetchWithTimeout as any).mockImplementation(async (url: string) => {
+            if (String(url).includes('api_alarmes')) {
+                return {
+                    ok: true,
+                    json: async () => ({ success: true, data: total > 0 ? [{ conta: 12345 }] : [], pagination: { total } })
+                };
+            }
+            return { ok: true, json: async () => ({ success: true, data: { id: 9 } }) };
+        });
+    }
+
+    it('marca o campo em vermelho quando a API informa conta duplicada', async () => {
+        mockPostDuplicado();
         input.value = '12345';
 
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -50,11 +74,7 @@ describe('Cadastro de alarmes — campo conta com erro', () => {
     });
 
     it('remove o realce ao digitar uma nova conta', async () => {
-        (window.fetchWithTimeout as any).mockResolvedValueOnce({
-            ok: false,
-            status: 422,
-            json: async () => ({ success: false, message: 'Ja existe um alarme cadastrado com a conta 12345.' })
-        });
+        mockPostDuplicado();
         input.value = '12345';
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 
@@ -67,5 +87,45 @@ describe('Cadastro de alarmes — campo conta com erro', () => {
 
         expect(input.classList.contains('is-invalid')).toBe(false);
         expect(input.classList.contains('is-valid')).toBe(true);
+    });
+
+    it('avisa durante a digitacao quando a conta ja existe', async () => {
+        mockExistenciaConta(1);
+        input.value = '12345';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        // blur dispara a verificacao na hora (sem esperar o debounce)
+        input.dispatchEvent(new Event('blur', { bubbles: true }));
+
+        await vi.waitFor(() => {
+            expect(input.classList.contains('is-invalid')).toBe(true);
+        }, { timeout: 3000, interval: 20 });
+        expect(feedback.textContent).toContain('12345');
+        const urls = (window.fetchWithTimeout as any).mock.calls.map((c: unknown[]) => String(c[0]));
+        expect(urls.some((u: string) => u.includes('api_alarmes') && u.includes('conta=12345'))).toBe(true);
+    });
+
+    it('libera o campo quando a conta nao existe', async () => {
+        mockExistenciaConta(0);
+        input.value = '67890';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('blur', { bubbles: true }));
+
+        await vi.waitFor(() => {
+            expect(input.classList.contains('is-valid')).toBe(true);
+        }, { timeout: 3000, interval: 20 });
+        expect(input.classList.contains('is-invalid')).toBe(false);
+    });
+
+    it('impede o envio sem chamar o cadastro quando a conta ja existe', async () => {
+        mockExistenciaConta(1);
+        input.value = '12345';
+
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+        await vi.waitFor(() => {
+            expect(input.classList.contains('is-invalid')).toBe(true);
+        }, { timeout: 3000, interval: 20 });
+        const urls = (window.fetchWithTimeout as any).mock.calls.map((c: unknown[]) => String(c[0]));
+        expect(urls.some((u: string) => u.includes('api_cadastrar_alarmes'))).toBe(false);
     });
 });
