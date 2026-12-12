@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 import { escapeHtml } from './utils/html';
 
 (function() {
@@ -403,6 +404,7 @@ function initListarCameras(): void {
     }
 
     function onReady(): void {
+      if (!document.body.classList.contains('page-listar_cameras')) return;
         carregarListaCameras(1);
         document.getElementById('btnAtualizarListaCameras')!.addEventListener('click', () => carregarListaCameras(currentPage));
         (document.getElementById('filtroStatus') as HTMLSelectElement).addEventListener('change', aplicarFiltros);
@@ -441,7 +443,12 @@ function initListarCameras(): void {
         });
 
         function startAutoRefresh(): void {
-            (window as any)._listarCamerasInterval = setInterval(() => carregarListaCameras(currentPage), 120000);
+            if ((window as any)._listarCamerasInterval) {
+                clearInterval((window as any)._listarCamerasInterval);
+            }
+            (window as any)._listarCamerasInterval = setInterval(() => {
+                if (document.body.classList.contains('page-listar_cameras')) carregarListaCameras(currentPage);
+            }, 120000);
         }
         function stopAutoRefresh(): void {
             if ((window as any)._listarCamerasInterval) {
@@ -496,11 +503,7 @@ function initListarCameras(): void {
         });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', onReady);
-    } else {
-        onReady();
-    }
+    bindAppReady(onReady);
 }
 
 initListarCameras();

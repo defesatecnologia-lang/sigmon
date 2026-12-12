@@ -7,6 +7,7 @@ import '../css/theme-enhancements.css';
 
 // Core
 import './core/dashboard-core';
+import './core/pjax';
 
 // Utils
 import './utils/fetchWithTimeout';

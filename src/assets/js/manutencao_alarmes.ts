@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 // Versão Otimizada do JavaScript para Manutenção de Alarmes
 // Versão 2.0 com módulos centralizados e performance melhorada
 
@@ -863,6 +864,7 @@
 
   async function init() {
     if (!document.body.classList.contains('page-manutencao_alarmes')) return;
+    if (!document.body.classList.contains('page-manutencao_alarmes')) return;
 
     (document.getElementById('data_hora_os') as HTMLInputElement).value = toDateTimeLocalNow();
     (document.getElementById('data_hora') as HTMLInputElement).value = toDateTimeLocalNow();
@@ -879,10 +881,6 @@
     } finally { hideLoading(); }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  bindAppReady(init);
 })();
 export {};

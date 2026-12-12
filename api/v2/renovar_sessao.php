@@ -45,13 +45,17 @@ try {
 
     $_SESSION['ultimo_acesso'] = $now;
 
-    if (!isset($_SESSION['last_regenerate']) || ($now - (int)$_SESSION['last_regenerate']) >= 300) {
-        session_regenerate_id(true);
-        $_SESSION['last_regenerate'] = $now;
+    // NAO regenerar o id aqui: a cada renovacao (atividade do usuario),
+    // requests concorrentes em voo com o cookie antigo (PJAX, polling do
+    // dashboard, session_check) encontrariam o arquivo de sessao apagado
+    // pelo regenerate e receberiam 401 intermitente — corrida observada
+    // em teste de navegador (sessao_check/api_relatorios logo apos o
+    // PJAX). A regeneracao continua onde importa: no login
+    // (AuthService::login) e na recuperacao de senha. Aqui so atualizamos
+    // last_seen na sessao existente, throttled a cada 300s.
+    if (!isset($_SESSION['last_touch']) || ($now - (int)$_SESSION['last_touch']) >= 300) {
+        $_SESSION['last_touch'] = $now;
 
-        // Apenas atualiza last_seen na sessao existente — NAO cria novo token,
-        // pois isso causaria race condition com requisicoes concorrentes
-        // (api_dashboard, etc.) que falhariam em enforceUniqueSession.
         try {
             $db->query(
                 "UPDATE user_sessions SET last_seen = NOW(), updated_at = CURRENT_TIMESTAMP

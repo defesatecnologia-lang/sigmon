@@ -126,4 +126,24 @@ Objetivo: eliminar o APCu por processo (hit-rate ~1/N_workers) sem reescrever os
 ### Ainda pendente
 
 - Projeção de colunas no servidor e keyset pagination nos relatórios.
-- Navegação parcial (SPA/Turbo) com prefetch.
+
+---
+
+## Rodada 4 (2026-12-12) — Navegação parcial (PJAX/Turbo-lite)
+
+Implementa os critérios: histórico voltar/avançar, URLs diretas, autenticação/permissões no servidor, estados de loading, tratamento de erros e compatibilidade com formulários/downloads.
+
+**Como funciona:**
+- `public/index.php` [10]: com `X-Requested-With: PJAX`, responde **só o fragmento** da página (sem header/footer — layout persiste no cliente em `#app-main`, delimitado por `<main id="app-main">` em `inc/header.php`/`inc/footer.php`). Se a sessão caiu, envia `X-Pjax-Login: 1`.
+- `src/assets/js/core/pjax.ts`: intercepta só cliques em `<a>` internos `?page=...` que sejam páginas de layout. **Não** intercepta formulários (POST continua navegação completa), `page=api/*` (downloads/anexos/exports), `action_*`/logout, `target=_blank`, modificadores de clique, âncoras da mesma página ou `[data-no-pjax]`. `pushState`/`popstate` com as mesmas URLs de sempre; falha de rede/HTTP ou resposta de login → fallback para navegação completa. Barra de progresso (CSS externo — CSP proíbe style attr) + `aria-busy`.
+- **Snapshots de nós vivos**: voltar/avançar restaura o DOM real (sem reparse — reparse via `innerHTML` redispara o CSP nos atributos `style` de canvases/barras e perderia bitmaps), com scroll restaurado e `app:ready` redisparado.
+- **Inicialização das páginas**: novo `utils/app-ready.ts` (`bindAppReady`) substitui o padrão `readyState/DOMContentLoaded` nas 18 folhas: roda na visita (load completo ou PJAX), uma vez por visita (guarda por `visitId`), e só na própria página (guarda `body.page-*`, pois callbacks de outras páginas também ouvem o evento). Scripts da página destino são reinseridos como clones com a **nonce do documento vivo** (a do documento buscado é outra; o próprio `DOMParser` já dispararia a violação — por isso o servidor manda fragmento e os `<style>` são extraídos antes do parse e reinseridos com a nonce atual).
+- **SW**: requisições PJAX são network-only (nunca cacheia HTML autenticado); falha de rede responde 200 marcado `X-SW-Network-Error` (um 503 geraria "Failed to load resource" no console) e o cliente cai para navegação completa. Caches v14.
+- **Corrida de sessão (causa-raiz)**: `renovar_sessao` não regenera mais o id a cada renovação — com PJAX/polling concorrentes, requests em voo com o cookie antigo recebiam 401 intermitente (sessão_check/API). Regeneração permanece onde importa (login, recuperação de senha); o `session_check` ganhou 1 retry após 1,2s como defesa residual. Intervalos de listagens/home ganharam guarda `body.page-*` (não poll fora da página) e limpeza de intervalo duplicado; `HomeDashboard.destroy()` agora destrói também os gráficos (`ChartManager.destroyAll`).
+
+**Validação (Chromium em container, 2 rodadas consecutivas):** login por formulário completo → navegação PJAX sem reload (marker preservado) → init da página + autocomplete sob demanda → download CSV do relatório → voltar/avançar sem reload com init repetido → deep link direto → falha de rede simulada no fetch PJAX caindo para load completo → logout por formulário e voltar caindo no login do servidor. **0 erros inesperados de console/página/rede** nas duas rodadas. PHPUnit Unit 216/216, Vitest 152/152 (setup de `editar-cameras-busca` ajustado para a classe `page-*` no body, como no HTML real), `tsc --noEmit` limpo, builds OK.
+
+### Ainda pendente
+
+- Projeção de colunas no servidor e keyset pagination nos relatórios.
+- Prefetch de links do menu (próximo passo natural sobre o PJAX).

@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 class HomeDashboard extends (window.DashboardCore as any) {
     chartManager: any;
     _loading = false;
@@ -208,7 +209,9 @@ class HomeDashboard extends (window.DashboardCore as any) {
             clearInterval(this.updateInterval as number);
         }
         this.updateInterval = window.setInterval(() => {
-            if (!document.hidden) this.loadData();
+            // Com PJAX, a home pode estar fora da tela (snapshot): não
+            // buscar dados enquanto outra página está visível.
+            if (!document.hidden && document.body.classList.contains('page-home')) this.loadData();
         }, 30000);
     }
 
@@ -274,10 +277,16 @@ class HomeDashboard extends (window.DashboardCore as any) {
             (window as any)._homeTooltips.forEach((t: any) => t.dispose());
             (window as any)._homeTooltips = null;
         }
+        if (this.chartManager && typeof this.chartManager.destroyAll === 'function') {
+            this.chartManager.destroyAll();
+        }
     }
 }
 
 function initDashboard() {
+  if (!document.body.classList.contains('page-home')) return;
+  const paginaAnterior = (window as any).homeDashboard;
+  if (paginaAnterior && typeof paginaAnterior.destroy === 'function') paginaAnterior.destroy();
     document.body.classList.add('page-home');
     try {
         (window as any).homeDashboard = new HomeDashboard();
@@ -286,11 +295,7 @@ function initDashboard() {
     }
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initDashboard);
-} else {
-    initDashboard();
-}
+bindAppReady(initDashboard);
 
 window.addEventListener('beforeunload', () => {
     const hd = (window as any).homeDashboard;

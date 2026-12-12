@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 (function () {
   const state = {
     cameraSelecionada: '',
@@ -961,6 +962,7 @@
 
   async function init() {
     if (!document.body.classList.contains('page-manutencao_cameras')) return;
+    if (!document.body.classList.contains('page-manutencao_cameras')) return;
     (document.getElementById('data_hora') as HTMLInputElement).value = toDateTimeLocalNow();
     const dataHoraOs = document.getElementById('data_hora_os') as HTMLInputElement | null;
     if (dataHoraOs) dataHoraOs.value = toDateTimeLocalNow();
@@ -975,10 +977,6 @@
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  bindAppReady(init);
 })();
 export {};

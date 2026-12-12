@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 import { escapeHtml } from './utils/html';
 
 (function() {
@@ -324,6 +325,7 @@ function initListarAlarmes(): void {
     }
 
     function onReady(): void {
+      if (!document.body.classList.contains('page-listar_alarmes')) return;
         carregarListaAlarmes(1);
         document.getElementById('btnAtualizarListaAlarmes')!.addEventListener('click', () => carregarListaAlarmes(currentPage));
         (document.getElementById('filtroStatus') as HTMLSelectElement).addEventListener('change', aplicarFiltros);
@@ -358,7 +360,9 @@ function initListarAlarmes(): void {
         if ((window as any)._listarAlarmesInterval) {
             clearInterval((window as any)._listarAlarmesInterval);
         }
-        (window as any)._listarAlarmesInterval = setInterval(() => carregarListaAlarmes(currentPage), 120000);
+        (window as any)._listarAlarmesInterval = setInterval(() => {
+            if (document.body.classList.contains('page-listar_alarmes')) carregarListaAlarmes(currentPage);
+        }, 120000);
         window.addEventListener('beforeunload', function() {
             clearInterval((window as any)._listarAlarmesInterval);
         });
@@ -396,11 +400,7 @@ function initListarAlarmes(): void {
         });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', onReady);
-    } else {
-        onReady();
-    }
+    bindAppReady(onReady);
 }
 
 initListarAlarmes();

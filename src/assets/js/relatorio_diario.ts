@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 import './utils/fetchWithTimeout';
 import { escapeHtml } from './utils/html';
 
@@ -176,7 +177,8 @@ import { escapeHtml } from './utils/html';
     toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  bindAppReady(() => {
+    if (!document.body.classList.contains('page-relatorio_diario')) return;
     loadEquipamentos();
     bindOsSelect();
     bindMudarSituacao();

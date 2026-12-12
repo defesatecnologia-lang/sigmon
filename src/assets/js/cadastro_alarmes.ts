@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 import { initAutocomplete, type AutocompleteItem } from './utils/autocomplete-utils';
 import { preencherCamposLocal } from './utils/alarme-local-fill';
 import { limparContaInvalida, marcarContaInvalida } from './utils/alarme-conta-field';
@@ -245,6 +246,7 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
 
   function init(): void {
     if (!document.body.classList.contains('page-cadastro_alarmes')) return;
+    if (!document.body.classList.contains('page-cadastro_alarmes')) return;
     const form = document.getElementById('formCadastroAlarme') as HTMLFormElement;
     if (!form) return;
     if (window.aplicarUppercaseUniversal) {
@@ -261,10 +263,6 @@ import type { SuccessModalAction } from './utils/showSuccessModal';
     document.getElementById('btnFinalizar')?.addEventListener('click', finalizarCadastro);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  bindAppReady(init);
 })();
 export {};

@@ -11,6 +11,7 @@ if ($versaoDeploy === false || trim((string) $versaoDeploy) === '' || trim((stri
         : 'dev';
 }
 ?>
+</main>
 <style nonce="<?= htmlspecialchars($CSP_NONCE ?? '', ENT_QUOTES, 'UTF-8') ?>">
 .footer .footer-logo {
     height: 28px;
@@ -368,12 +369,19 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function startSessionCheck() {
         if (sessionCheckInterval) return;
-        sessionCheckInterval = setInterval(function() {
+        // Um 401 isolado pode ser transitorio (ex.: corrida de
+        // session_regenerate_id no login com request em voo). Tenta de
+        // novo uma vez apos 1,2s antes de ir p/ o login.
+        function doSessionCheck(isRetry) {
             fetch(BASE_URL + 'index.php?page=api/session_check', {
                 credentials: 'same-origin'
             })
             .then(res => {
                 if (res.status === 401) {
+                    if (!isRetry) {
+                        window.setTimeout(() => doSessionCheck(true), 1200);
+                        throw new Error('session_retry');
+                    }
                     window.location.href = BASE_URL + 'index.php?page=login&timeout=1';
                     throw new Error('session_expired');
                 }
@@ -391,8 +399,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             })
             .catch(function(e) {
+                if (e && e.message === 'session_retry') return;
                 if (e && e.message === 'session_expired') return;
             });
+        }
+        sessionCheckInterval = setInterval(function() {
+            doSessionCheck(false);
         }, 30000);
     }
 

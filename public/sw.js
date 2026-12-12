@@ -3,9 +3,9 @@
  * v5 - Lê sw-assets.json pós-build para pré-cachear assets Vite com hash
  */
 
-const CACHE_NAME = 'sigmon-app-v12';
-const API_CACHE = 'sigmon-api-v12';
-const ASSETS_CACHE = 'sigmon-assets-v12';
+const CACHE_NAME = 'sigmon-app-v14';
+const API_CACHE = 'sigmon-api-v14';
+const ASSETS_CACHE = 'sigmon-assets-v14';
 
 let BASE_URL = '';
 
@@ -95,6 +95,21 @@ self.addEventListener('fetch', event => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
   if (request.method !== 'GET') return;
+
+  // Requisicoes PJAX (fragmentos de pagina): network-only, nunca
+  // cachear HTML autenticado nem servir copia stale do cache. Falha
+  // de rede: responde 200 com header marcador em vez de 503 — status
+  // de erro geraria "Failed to load resource" no console; o cliente
+  // PJAX reconhece o marcador e cai para navegacao completa.
+  if (request.headers.get('x-requested-with') === 'PJAX') {
+    event.respondWith(
+      fetchWithRetry(request).catch(() => new Response(
+        JSON.stringify({ success: false, code: 'NETWORK_ERROR', message: 'Sem conexão com o servidor', data: [] }),
+        { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-SW-Network-Error': '1' } }
+      ))
+    );
+    return;
+  }
 
   // API requests - Network only, never cache.
   // Falha de rede vira 503 JSON em vez de rejeitar o FetchEvent
