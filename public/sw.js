@@ -3,9 +3,9 @@
  * v5 - Lê sw-assets.json pós-build para pré-cachear assets Vite com hash
  */
 
-const CACHE_NAME = 'sigmon-app-v9';
-const API_CACHE = 'sigmon-api-v9';
-const ASSETS_CACHE = 'sigmon-assets-v9';
+const CACHE_NAME = 'sigmon-app-v10';
+const API_CACHE = 'sigmon-api-v10';
+const ASSETS_CACHE = 'sigmon-assets-v10';
 
 let BASE_URL = '';
 
@@ -65,9 +65,22 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
+// cache.put pode falhar (quota, esquema nao suportado, resposta
+// consumida) — nunca propagar como unhandled rejection no console.
+function putInCacheSafe(req, res) {
+  caches.open(CACHE_NAME)
+    .then(cache => cache.put(req, res))
+    .catch(() => { /* ignora: cache e apenas otimizacao */ });
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
+
+  // Extensoes do navegador disparam fetch com esquemas como
+  // chrome-extension:// — o Cache API nao os suporta e cache.put
+  // lanca "Request scheme 'chrome-extension' is unsupported".
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
   if (request.method !== 'GET') return;
 
@@ -97,7 +110,7 @@ self.addEventListener('fetch', event => {
         return fetch(request).then(response => {
           if (response && response.status === 200 && response.type === 'basic') {
             const responseToCache = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, responseToCache));
+            putInCacheSafe(request, responseToCache);
           }
           return response;
         });
@@ -112,7 +125,7 @@ self.addEventListener('fetch', event => {
         return response;
       }
       const responseToCache = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(request, responseToCache));
+      putInCacheSafe(request, responseToCache);
       return response;
     }).catch(() =>
       caches.match(request).then(cached => {
