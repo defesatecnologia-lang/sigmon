@@ -105,7 +105,7 @@ $stats = $isCamera ? [
     ['label' => 'Funcionando',    'class' => 'bg-success', 'value' => $statValues['funcionando']],
     ['label' => 'Resolvidos Hoje', 'class' => 'bg-info', 'value' => $statValues['resolvidos']],
     ['label' => 'Parados',        'class' => 'bg-danger', 'value' => $statValues['parados']],
-    ['label' => 'Em An&aacute;lise', 'class' => 'bg-warning', 'value' => $statValues['em_analise']],
+    ['label' => 'Manuten&ccedil;&atilde;o', 'class' => 'bg-warning', 'value' => $statValues['em_analise']],
 ];
 
 $actions = $isCamera ? [
