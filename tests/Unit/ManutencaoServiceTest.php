@@ -366,14 +366,15 @@ class ManutencaoServiceTest extends TestCase
     public function testCreateOsGeneratesNumeroOsWhenEmpty(): void
     {
         $capturedParams = [];
+        $sqls = [];
         $dbMock = $this->createMock(\database::class);
         $dbMock->method('query')->willReturnCallback(
-            function (string $sql, array $params = []) use (&$capturedParams) {
+            function (string $sql, array $params = []) use (&$capturedParams, &$sqls) {
+                $sqls[] = $sql;
                 if (str_contains($sql, 'SELECT LAST_INSERT_ID')) {
                     return ['status' => 'success', 'data' => [(object)['seq' => 42]]];
                 }
-                if (str_contains($sql, 'INSERT INTO os_numero_sequencia')) {
-                    $capturedParams[':data_os'] = $params[':data_os'] ?? null;
+                if (str_contains($sql, 'INSERT INTO os_numero_contador')) {
                     return ['status' => 'success', 'data' => []];
                 }
                 if (str_contains($sql, 'FROM equipamentos') && str_contains($sql, 'WHERE id = :id')) {
@@ -394,7 +395,12 @@ class ManutencaoServiceTest extends TestCase
         ], 2);
 
         $this->assertMatchesRegularExpression('/^OS-\d{8}-000042$/', (string)($capturedParams[':numero_os'] ?? ''));
-        $this->assertSame(date('Ymd'), $capturedParams[':data_os'] ?? null);
+        // Prefixo é a data de hoje; a sequência vem do contador contínuo.
+        $this->assertSame(date('Ymd'), substr((string)($capturedParams[':numero_os'] ?? ''), 3, 8));
+        $this->assertNotFalse(
+            array_search(true, array_map(fn(string $sql): bool => str_contains($sql, 'os_numero_contador'), $sqls), true),
+            'Deve usar o contador contínuo os_numero_contador.'
+        );
     }
 
     public function testCreateOsKeepsManualNumeroOsWhenProvided(): void
@@ -424,7 +430,7 @@ class ManutencaoServiceTest extends TestCase
 
         $this->assertSame('OS-EXT-99', $capturedParams[':numero_os'] ?? null);
         $this->assertFalse(
-            (bool)array_filter($sqls, fn(string $sql): bool => str_contains($sql, 'os_numero_sequencia')),
+            (bool)array_filter($sqls, fn(string $sql): bool => str_contains($sql, 'os_numero_contador')),
             'Não deve consultar a sequência quando o número é informado.'
         );
     }
@@ -516,7 +522,7 @@ class ManutencaoServiceTest extends TestCase
 
         $this->assertSame('OS-MANUAL-1', $capturedParams[':numero_os'] ?? null);
         $this->assertFalse(
-            (bool)array_filter($sqls, fn(string $sql): bool => str_contains($sql, 'os_numero_sequencia')),
+            (bool)array_filter($sqls, fn(string $sql): bool => str_contains($sql, 'os_numero_contador')),
             'Não deve consultar a sequência quando o número é informado.'
         );
     }

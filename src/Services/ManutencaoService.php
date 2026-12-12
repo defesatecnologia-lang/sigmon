@@ -336,22 +336,23 @@ class ManutencaoService
     /**
      * Gera o próximo número de OS: OS-AAAAMMDD-000001.
      *
-     * Sequência única por dia, compartilhada entre câmeras e alarmes
-     * (tabela os_numero_sequencia). O upsert com LAST_INSERT_ID() é
-     * atômico por sessão: requisições simultâneas recebem números
-     * distintos e excluir uma OS não libera o número para reuso.
-     * A data é a de hoje no fuso da aplicação (APP_TIMEZONE), não a
-     * data_hora digitada na abertura.
+     * Sequência única contínua, compartilhada entre câmeras e alarmes
+     * (tabela os_numero_contador, linha única): NÃO zera por dia — na
+     * virada de dia só o prefixo de data muda (ex.: OS-20261212-000042
+     * vira OS-20261213-000043). O upsert com LAST_INSERT_ID() é atômico
+     * por sessão: requisições simultâneas recebem números distintos e
+     * excluir uma OS não libera o número para reuso. A data do prefixo é
+     * a de hoje no fuso da aplicação (APP_TIMEZONE), não a data_hora
+     * digitada na abertura.
      */
     private function gerarNumeroOs(): string
     {
         $data = date('Ymd');
 
         $upsert = $this->db->query(
-            'INSERT INTO os_numero_sequencia (data_os, ultimo_numero)
-             VALUES (:data_os, LAST_INSERT_ID(1))
-             ON DUPLICATE KEY UPDATE ultimo_numero = LAST_INSERT_ID(ultimo_numero + 1)',
-            [':data_os' => $data]
+            'INSERT INTO os_numero_contador (id, ultimo_numero)
+             VALUES (1, LAST_INSERT_ID(1))
+             ON DUPLICATE KEY UPDATE ultimo_numero = LAST_INSERT_ID(ultimo_numero + 1)'
         );
         if (($upsert['status'] ?? '') !== 'success') {
             throw ServiceException::internal('Falha ao gerar número da ordem de serviço.');

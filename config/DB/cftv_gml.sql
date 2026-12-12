@@ -901,17 +901,17 @@ CREATE TABLE sequencia_codigo_publico (
 ) ENGINE=InnoDB COMMENT='Sequência para geração de código público dos equipamentos';
 
 -- =====================================================
--- CONTADOR DIÁRIO DO NÚMERO DA ORDEM DE SERVIÇO
+-- CONTADOR DO NÚMERO DA ORDEM DE SERVIÇO
 -- Formato OS-AAAAMMDD-000001, sequência única compartilhada entre
--- manutenção de câmeras e de alarmes, zerada por dia. Consumida por
--- ManutencaoService::gerarNumeroOs() (upsert atômico LAST_INSERT_ID).
+-- manutenção de câmeras e de alarmes e contínua (não zera por dia;
+-- na virada de dia só muda o prefixo de data). Linha única id=1.
+-- Consumida por ManutencaoService::gerarNumeroOs() (upsert atômico).
 -- =====================================================
-CREATE TABLE os_numero_sequencia (
-    data_os CHAR(8) NOT NULL COMMENT 'Data da sequência (AAAAMMDD)',
-    ultimo_numero INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Último número gerado na data',
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (data_os)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Contador diário do número de OS (OS-AAAAMMDD-000001)';
+CREATE TABLE os_numero_contador (
+    id INT NOT NULL PRIMARY KEY COMMENT 'Sempre 1 (linha única do contador)',
+    ultimo_numero INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Último número de OS gerado',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Contador contínuo do número de OS (OS-AAAAMMDD-000001, sequência não zera por dia)';
 
 DELIMITER $$
 
