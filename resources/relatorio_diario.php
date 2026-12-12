@@ -465,8 +465,8 @@ vite_page_js('relatorio-diario');
                             <div class="list-group-item px-0">
                                 <div class="d-flex justify-content-between align-items-center gap-2">
                                     <div class="min-w-0">
-                                        <span class="badge bg-primary bg-opacity-10 text-primary">#<?= htmlspecialchars($os->numero_os ?: ('OS-' . (int)$os->os_id), ENT_QUOTES, 'UTF-8') ?></span>
-                                        <span class="badge bg-dark-subtle text-capitalize"><?= htmlspecialchars($os->os_status_nome ?? 'aberta', ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="badge bg-primary-subtle text-primary-emphasis">#<?= htmlspecialchars($os->numero_os ?: ('OS-' . (int)$os->os_id), ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="badge bg-dark-subtle text-dark-emphasis text-capitalize"><?= htmlspecialchars($os->os_status_nome ?? 'aberta', ENT_QUOTES, 'UTF-8') ?></span>
                                         <div class="small mt-1">
                                             <i class="fas fa-network-wired me-1 text-muted"></i><?= htmlspecialchars($os->ip_num ?: ($os->patrimonio ?? 'Sem IP'), ENT_QUOTES, 'UTF-8') ?>
                                             <?php if ($os->local_nome): ?><span class="text-muted">— <?= htmlspecialchars($os->local_nome, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
@@ -487,8 +487,8 @@ vite_page_js('relatorio-diario');
                             <div class="list-group-item px-0">
                                 <div class="d-flex justify-content-between align-items-center gap-2">
                                     <div class="min-w-0">
-                                        <span class="badge bg-primary bg-opacity-10 text-primary">#<?= htmlspecialchars($os->numero_os ?: ('OS-' . (int)$os->os_id), ENT_QUOTES, 'UTF-8') ?></span>
-                                        <span class="badge bg-dark-subtle text-capitalize"><?= htmlspecialchars($os->os_status_nome ?? 'aberta', ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="badge bg-primary-subtle text-primary-emphasis">#<?= htmlspecialchars($os->numero_os ?: ('OS-' . (int)$os->os_id), ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="badge bg-dark-subtle text-dark-emphasis text-capitalize"><?= htmlspecialchars($os->os_status_nome ?? 'aberta', ENT_QUOTES, 'UTF-8') ?></span>
                                         <div class="small mt-1">
                                             <i class="fas fa-hashtag me-1 text-muted"></i><?= htmlspecialchars($os->local_nome ?: ($os->patrimonio ?? 'Conta'), ENT_QUOTES, 'UTF-8') ?>
                                         </div>
