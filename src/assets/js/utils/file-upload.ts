@@ -259,12 +259,12 @@ function initAnexoSection(container: HTMLElement | null): void {
             confirmContainer.appendChild(img)
         }
 
-        if (typeof showConfirm === 'function') {
-            showConfirm('Excluir anexo?', confirmContainer.innerHTML, 'Sim, excluir').then(function (confirmed: boolean) {
+        // Modal do sistema (showConfirm). Sem ele, nao exclui — nunca o
+        // confirm nativo do navegador.
+        if (typeof window.showConfirm === 'function') {
+            window.showConfirm('Excluir anexo?', confirmContainer.innerHTML, 'Sim, excluir').then(function (confirmed: boolean) {
                 if (confirmed) doDelete(container, id, nome)
             })
-        } else if (confirm('Excluir "' + nome + '"?')) {
-            doDelete(container, id, nome)
         }
     })
 }

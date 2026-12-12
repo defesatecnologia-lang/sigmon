@@ -83,7 +83,7 @@ if ($senhaTemporariaExibida !== null) {
                         <?php endif; ?>
                     <?php endif; ?>
 
-                    <form method="post">
+                    <form method="post" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="id" value="<?= (int)$usuario->id ?>">
                         <div class="row">

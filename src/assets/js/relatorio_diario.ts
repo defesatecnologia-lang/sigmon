@@ -79,32 +79,22 @@ import { escapeHtml } from './utils/html';
     });
   }
 
+  // Confirmacoes usam o modal do sistema (ui-utils, delegacao global de
+  // submit com data-confirm) — nunca o confirm nativo do navegador.
+  // Aqui apenas marcamos o form de exclusao; os demais ja vem com
+  // data-confirm no HTML (bindConfirmForms removido).
   function bindExcluirRegistro() {
     document.querySelectorAll<HTMLFormElement>('form[action*="action_relatorio_diario"]').forEach((form) => {
       const acao = form.querySelector<HTMLInputElement>('input[name="acao"]')?.value;
       if (acao !== 'excluir_registro') return;
 
-      form.addEventListener('submit', (event) => {
-        if (!window.confirm('Excluir este registro?')) {
-          event.preventDefault();
-        }
-      });
+      if (!form.hasAttribute('data-confirm')) {
+        form.setAttribute('data-confirm', 'Excluir este registro?');
+      }
     });
   }
 
   // (limpeza pós-salvar removida: situação geral/passagem agora preservam o texto salvo)
-
-  // ---- Minhas Anotações (privadas do usuário) ----
-  function bindConfirmForms() {
-    document.querySelectorAll<HTMLFormElement>('form[data-confirm]').forEach((form) => {
-      form.addEventListener('submit', (event) => {
-        const msg = form.getAttribute('data-confirm') || 'Tem certeza?';
-        if (!window.confirm(msg)) {
-          event.preventDefault();
-        }
-      });
-    });
-  }
 
   function bindAnotacaoStatus() {
     document.querySelectorAll<HTMLFormElement>('form[data-anotacao-status]').forEach((form) => {
@@ -184,7 +174,6 @@ import { escapeHtml } from './utils/html';
     bindMudarSituacao();
     bindExcluirRegistro();
     bindListaComHifen();
-    bindConfirmForms();
     bindAnotacaoStatus();
     bindAnotacaoEditar();
     showSucessoToast();

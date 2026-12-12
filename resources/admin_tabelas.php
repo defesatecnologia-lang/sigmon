@@ -167,7 +167,7 @@ if ($tabela !== '' && !isset($allTables[$tabela])) {
                     </div>
                 <?php endif; ?>
 
-                <form method="post" action="?page=action_administracao" class="row g-2 mb-4 p-3 bg-light rounded border">
+                <form method="post" action="?page=action_administracao" class="row g-2 mb-4 p-3 bg-light rounded border" novalidate>
                     <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
                     <input type="hidden" name="tabela" value="<?= $tabela ?>">
                     <input type="hidden" name="acao" value="criar">
@@ -207,7 +207,7 @@ if ($tabela !== '' && !isset($allTables[$tabela])) {
                                         data-editar-id="<?= (int)$row->id ?>" data-row="<?= htmlspecialchars(json_encode($row), ENT_QUOTES, 'UTF-8') ?>">
                                         <i class="fas fa-edit"></i>
                                     </button>
-                                    <form method="post" action="?page=action_administracao" class="d-inline js-confirm-excluir">
+                                    <form method="post" action="?page=action_administracao" class="d-inline js-confirm-excluir" data-confirm="Tem certeza que deseja excluir este registro?" novalidate>
                                         <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
                                         <input type="hidden" name="tabela" value="<?= $tabela ?>">
                                         <input type="hidden" name="acao" value="excluir">
@@ -228,7 +228,7 @@ if ($tabela !== '' && !isset($allTables[$tabela])) {
         <div class="modal fade" id="modalEditar" tabindex="-1">
             <div class="modal-dialog">
                 <div class="modal-content">
-                    <form method="post" action="?page=action_administracao">
+                    <form method="post" action="?page=action_administracao" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
                         <input type="hidden" name="tabela" value="<?= $tabela ?>">
                         <input type="hidden" name="acao" value="editar">
@@ -291,11 +291,9 @@ if ($tabela !== '' && !isset($allTables[$tabela])) {
                     editar(parseInt(btn.getAttribute('data-editar-id'), 10), data);
                 });
             });
-            document.querySelectorAll('.js-confirm-excluir').forEach(function(form) {
-                form.addEventListener('submit', function(e) {
-                    if (!confirm('Tem certeza que deseja excluir este registro?')) e.preventDefault();
-                });
-            });
+            // Exclusao (.js-confirm-excluir / data-confirm): confirmacao pelo
+            // modal do sistema via delegacao global do ui-utils (showConfirm),
+            // nunca o confirm nativo do navegador.
         </script>
     <?php endif; ?>
 </div>

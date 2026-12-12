@@ -65,7 +65,7 @@ unset($_SESSION['form_secretaria_id']);
                         </div>
                     <?php endif; ?>
 
-                    <form action="?page=cadastroUsuario" method="post" autocomplete="off">
+                    <form action="?page=cadastroUsuario" method="post" autocomplete="off" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
 
                         <div class="mb-3">
