@@ -3,9 +3,9 @@
  * v5 - Lê sw-assets.json pós-build para pré-cachear assets Vite com hash
  */
 
-const CACHE_NAME = 'sigmon-app-v11';
-const API_CACHE = 'sigmon-api-v11';
-const ASSETS_CACHE = 'sigmon-assets-v11';
+const CACHE_NAME = 'sigmon-app-v12';
+const API_CACHE = 'sigmon-api-v12';
+const ASSETS_CACHE = 'sigmon-assets-v12';
 
 let BASE_URL = '';
 
@@ -24,6 +24,9 @@ self.addEventListener('install', event => {
           const urls = await resp.json();
           const uniqueUrls = [...new Set(urls)];
           await cache.addAll(uniqueUrls);
+          // offline.html nao consta no sw-assets.json, mas e o fallback
+          // de navegacao — falhar aqui nao deve derrubar o install.
+          await cache.add('./offline.html').catch(() => {});
           console.log('[SW] Pré-cache de', uniqueUrls.length, 'assets via sw-assets.json');
         } catch (err) {
           console.error('[SW] Falha ao pré-carregar sw-assets.json:', err);
@@ -73,6 +76,15 @@ function putInCacheSafe(req, res) {
     .catch(() => { /* ignora: cache e apenas otimizacao */ });
 }
 
+// Quedas transitorias de conexao (tunel/port-forward instavel) sao
+// comuns neste ambiente: 1 retry apos 300ms antes de declarar falha.
+// Seguro aqui porque so e usado em GET (navegacao/API-leitura/assets).
+function fetchWithRetry(req) {
+  return fetch(req).catch(() =>
+    new Promise(resolve => setTimeout(resolve, 300)).then(() => fetch(req))
+  );
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
@@ -90,7 +102,7 @@ self.addEventListener('fetch', event => {
   // a pagina trata !ok normalmente e pode tentar de novo.
   if (url.pathname.includes('/api/') || url.search.includes('page=api/')) {
     event.respondWith(
-      fetch(request).catch(() => new Response(
+      fetchWithRetry(request).catch(() => new Response(
         JSON.stringify({ success: false, code: 'NETWORK_ERROR', message: 'Sem conexão com o servidor', data: [] }),
         { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
       ))
@@ -98,10 +110,12 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Navegação (HTML) - SEMPRE do servidor, nunca do cache
+  // Navegação (HTML) - SEMPRE do servidor, nunca do cache.
+  // Retry unico antes do fallback: era ele que transformava uma queda
+  // transitoria de conexao num 503 tela cheia no reload da pagina.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() =>
+      fetchWithRetry(request).catch(() =>
         caches.match('./offline.html').then(resp => resp || new Response('Sem conexão.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=UTF-8' } }))
       )
     );
