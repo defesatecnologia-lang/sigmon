@@ -70,6 +70,27 @@ services:
         max-size: "10m"
         max-file: "5"
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Cache compartilhado entre workers FPM (substitui o APCu por processo,
+    # via src/Cache/apcu_polyfill.php). Sem persistência: restart = cold cache.
+    # Fica só na rede backend (internal), sem porta publicada.
+    networks:
+      - backend
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
   app:
     # Imagem do registry GHCR (build no CD) OU build local.
     image: ghcr.io/${GITHUB_REPOSITORY:-defesatecnologia-lang/sigmon}:${APP_TAG:-latest}
@@ -93,6 +114,9 @@ services:
       SIGMON_GEOCODE_USER_AGENT: ${SIGMON_GEOCODE_USER_AGENT:-}
       DB_HOST: db
       DB_PORT: 3306
+      # Cache compartilhado via Redis (nome do serviço na rede backend)
+      SIGMON_REDIS_HOST: redis
+      SIGMON_REDIS_PORT: 6379
       DB_NAME: ${DB_NAME:-cftv_gml}
       DB_USER: ${DB_USER:-cftv_user}
       DB_PASS: ${DB_PASS:?DB_PASS required}
@@ -121,6 +145,8 @@ services:
       - nginx_certs:/etc/nginx/certs
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - frontend

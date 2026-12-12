@@ -32,7 +32,7 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     && sed -i 's/# pt_BR.UTF-8/pt_BR.UTF-8/' /etc/locale.gen \
     && locale-gen pt_BR.UTF-8 \
     && docker-php-ext-install pdo_mysql mbstring zip gd xml curl \
-    && pecl install apcu && docker-php-ext-enable apcu \
+    && pecl install redis && docker-php-ext-enable redis \
     && a2enmod rewrite deflate expires headers \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
@@ -41,6 +41,9 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 # Configuracoes PHP (validas para dev e prod)
+# NOTA: APCu nao e habilitado de proposito — o cache e compartilhado via
+# Redis (src/Cache/apcu_polyfill.php injeta apcu_* sobre o Redis quando a
+# extensao APCu nao esta carregada; APCu nativo seria por processo).
 RUN echo "memory_limit = 256M" > /usr/local/etc/php/conf.d/memory.ini \
     && echo "upload_max_filesize = 20M" > /usr/local/etc/php/conf.d/upload.ini \
     && echo "post_max_size = 20M" >> /usr/local/etc/php/conf.d/upload.ini \
@@ -50,9 +53,7 @@ RUN echo "memory_limit = 256M" > /usr/local/etc/php/conf.d/memory.ini \
     && echo "opcache.interned_strings_buffer=8" >> /usr/local/etc/php/conf.d/opcache.ini \
     && echo "opcache.max_accelerated_files=10000" >> /usr/local/etc/php/conf.d/opcache.ini \
     && echo "opcache.revalidate_freq=2" >> /usr/local/etc/php/conf.d/opcache.ini \
-    && echo "opcache.save_comments=1" >> /usr/local/etc/php/conf.d/opcache.ini \
-    && echo "apc.enabled=1" >> /usr/local/etc/php/conf.d/opcache.ini \
-    && echo "apc.shm_size=32M" >> /usr/local/etc/php/conf.d/opcache.ini
+    && echo "opcache.save_comments=1" >> /usr/local/etc/php/conf.d/opcache.ini
 
 # Apache: ouvir na 80 (network_mode: host no compose)
 # DocumentRoot em /var/www/html/public.

@@ -99,6 +99,31 @@ Verificação: `php -l` limpo, `npm run build` OK, PHPUnit Unit 216/216, Vitest 
 
 ### Ainda pendente
 
-- Redis/Memcached compartilhado (substituir APCu por processo) — continua sendo o maior ganho restante de backend; exige novo serviço no compose + extensão redis nas imagens.
+- ~~Redis/Memcached compartilhado~~ → aplicado na rodada 3 (abaixo).
+- Projeção de colunas no servidor e keyset pagination nos relatórios.
+- Navegação parcial (SPA/Turbo) com prefetch.
+
+---
+
+## Rodada 3 (2026-12-12) — Redis compartilhado
+
+Objetivo: eliminar o APCu por processo (hit-rate ~1/N_workers) sem reescrever os ~107 pontos de uso de `apcu_*` em 16 arquivos.
+
+**Desenho:**
+- `App\Cache\SharedCache` (`src/Cache/SharedCache.php`): Redis quando `SIGMON_REDIS_HOST` configurado + extensão `redis`; sem Redis, degrada para no-op (miss), que é o comportamento que todos os chamadores já tratam. Valores serializados; `keys()` via `SCAN`.
+- `src/Cache/apcu_polyfill.php`: se a extensão APCu **não** estiver carregada, define `apcu_fetch/store/delete/cache_info` sobre o `SharedCache`. Carregado via `files` do composer. Com APCu carregado, nada é definido (comportamento nativo antigo).
+- **Dockerfiles**: `pecl install redis` no lugar de `apcu` (dev Apache e prod nginx/FPM) — o polyfill só atua sem o APCu, então ele NÃO é mais habilitado. Linhas `apc.*` do opcache.ini removidas.
+- **Composes**: serviço `redis:7-alpine` (cache efêmero, `--save "" --appendonly no`); dev em `network_mode: host` com `SIGMON_REDIS_HOST=127.0.0.1`; prod só na rede `backend` (sem porta publicada), `SIGMON_REDIS_HOST=redis`, `depends_on: service_healthy`. `.env.prod.example` documenta as vars.
+
+**Validação (ambiente dockerizado):**
+- App sobe com `redis` e sem `apcu`; `apcu_store/fetch/cache_info` respondem via Redis (`sigmon:cache:*`).
+- Degradação graciosa: com Redis parado, páginas seguem 200 (misses/no-op).
+- Fluxo completo no Chromium (Playwright em container): login → home → relatórios (câmeras/alarmes) → controle → listar — **0 erros de console/página/rede**; Redis populado com `dashboard:global`, `rel_cameras:*`, `cameras:*`, `locais_all`, `lookup_*`, `notif_count:all`, `session_valid:*`, `vite_manifest`.
+- PHPUnit Unit 216/216; PHPStan nível 5 zerado em `src/Cache` + arquivos tocados (stub mínimo de `Redis` em `phpstan-stubs.php`); `docker build --check` limpo nos dois Dockerfiles; `docker compose config` válido (dev e prod).
+
+**Armadilha encontrada no caminho:** o cursor do `SCAN` do phpredis precisa iniciar em `null` (iniciar em `0` retorna `false`) — detalhe que o phpstan também exigiu tratar por helper tipado.
+
+### Ainda pendente
+
 - Projeção de colunas no servidor e keyset pagination nos relatórios.
 - Navegação parcial (SPA/Turbo) com prefetch.

@@ -36,6 +36,19 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    network_mode: host
+    # Cache compartilhado entre workers (substitui o APCu por processo).
+    # Sem persistência: é cache, restart = cold cache.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   app:
     build:
       context: .
@@ -47,6 +60,10 @@ services:
       SIGMON_ENV: development
       # network_mode: host -> DB acessivel em 127.0.0.1:3306 (nao por nome DNS)
       DB_HOST: 127.0.0.1
+      # Cache compartilhado (src/Cache/apcu_polyfill.php usa Redis se
+      # SIGMON_REDIS_HOST estiver setado; sem ele, degrada p/ no-op)
+      SIGMON_REDIS_HOST: 127.0.0.1
+      SIGMON_REDIS_PORT: 6379
       DB_PORT: 3306
       DB_NAME: ${DB_NAME:-cftv_gml}
       DB_USER: ${DB_USER:-cftv_user}
@@ -64,6 +81,8 @@ services:
       - app_uploads:/var/www/html/public/uploads
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
 volumes:
