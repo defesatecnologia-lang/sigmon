@@ -900,6 +900,19 @@ CREATE TABLE sequencia_codigo_publico (
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY
 ) ENGINE=InnoDB COMMENT='Sequência para geração de código público dos equipamentos';
 
+-- =====================================================
+-- CONTADOR DO NÚMERO DA ORDEM DE SERVIÇO
+-- Formato OS-AAAAMMDD-000001, sequência única compartilhada entre
+-- manutenção de câmeras e de alarmes e contínua (não zera por dia;
+-- na virada de dia só muda o prefixo de data). Linha única id=1.
+-- Consumida por ManutencaoService::gerarNumeroOs() (upsert atômico).
+-- =====================================================
+CREATE TABLE os_numero_contador (
+    id INT NOT NULL PRIMARY KEY COMMENT 'Sempre 1 (linha única do contador)',
+    ultimo_numero INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Último número de OS gerado',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Contador contínuo do número de OS (OS-AAAAMMDD-000001, sequência não zera por dia)';
+
 DELIMITER $$
 
 CREATE FUNCTION proximo_codigo_equipamento()

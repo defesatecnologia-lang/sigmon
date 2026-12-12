@@ -59,7 +59,7 @@ requererAcesso('user');
                 </div>
                 <div class="col-md-3">
                     <label for="numero_os_os" class="form-label">Número da OS</label>
-                    <input type="text" id="numero_os_os" name="numero_os_os" class="form-control" maxlength="50" placeholder="Número da OS">
+                    <input type="text" id="numero_os_os" name="numero_os_os" class="form-control" maxlength="50" placeholder="Gerado automaticamente ao salvar" readonly>
                 </div>
                 <div class="col-12">
                     <label for="problemas" class="form-label">Problemas relatados</label>
@@ -171,7 +171,7 @@ requererAcesso('user');
                 </div>
                 <div class="col-md-4">
                     <label for="numero_os" class="form-label">Número da OS</label>
-                    <input type="text" id="numero_os" name="numero_os" class="form-control" maxlength="50" placeholder="Ordem de serviço">
+                    <input type="text" id="numero_os" name="numero_os" class="form-control" maxlength="50" placeholder="Gerado automaticamente" readonly>
                 </div>
                 <div class="col-md-4">
                     <label for="local_servico" class="form-label">Local do serviço</label>

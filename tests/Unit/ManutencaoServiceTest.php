@@ -146,6 +146,9 @@ class ManutencaoServiceTest extends TestCase
     {
         $dbMock = $this->createMock(\database::class);
         $dbMock->method('query')->willReturnCallback(function (string $sql) {
+            if (str_contains($sql, 'SELECT LAST_INSERT_ID')) {
+                return ['status' => 'success', 'data' => [(object)['seq' => 1]]];
+            }
             if (str_contains($sql, 'FROM equipamentos') && str_contains($sql, 'WHERE id = :id')) {
                 return ['status' => 'success', 'data' => [(object)['id' => 5, 'secretaria_id' => 3]]];
             }
@@ -244,6 +247,9 @@ class ManutencaoServiceTest extends TestCase
         $dbMock = $this->createMock(\database::class);
         $dbMock->expects($this->once())->method('setUserContext');
         $dbMock->method('query')->willReturnCallback(function (string $sql) {
+            if (str_contains($sql, 'SELECT LAST_INSERT_ID')) {
+                return ['status' => 'success', 'data' => [(object)['seq' => 1]]];
+            }
             if (str_contains($sql, 'FROM central_alarmes')) {
                 return ['status' => 'success', 'data' => [(object)['id' => 5]]];
             }
@@ -330,9 +336,13 @@ class ManutencaoServiceTest extends TestCase
         $dbMock = $this->createMock(\database::class);
         $dbMock->expects($this->once())->method('beginTransaction');
         $dbMock->expects($this->once())->method('commit');
-        $dbMock->method('query')->willReturnCallback(function (string $sql) {
+        $capturedParams = [];
+        $dbMock->method('query')->willReturnCallback(function (string $sql, array $params = []) use (&$capturedParams) {
+            if (str_starts_with($sql, 'UPDATE equipamentos_manutencoes')) {
+                $capturedParams = $params;
+            }
             if (str_starts_with($sql, 'SELECT') && str_contains($sql, 'WHERE id = :id')) {
-                return ['status' => 'success', 'data' => [(object)['id' => 10, 'equipamento_id' => 5, 'os_status_id' => 2]]];
+                return ['status' => 'success', 'data' => [(object)['id' => 10, 'equipamento_id' => 5, 'numero_os' => 'OS-20261212-000010', 'os_status_id' => 2]]];
             }
             return ['status' => 'success', 'data' => []];
         });
@@ -349,6 +359,190 @@ class ManutencaoServiceTest extends TestCase
 
         $this->assertSame(1, $extraCalls);
         $this->assertSame([5, 10, 4, 2, 'Manutenção concluída com sucesso na câmera.'], $extraArgs);
+        // Sem numero_os no payload, a finalização mantém o já cadastrado.
+        $this->assertSame('OS-20261212-000010', $capturedParams[':numero_os'] ?? null);
+    }
+
+    public function testCreateOsGeneratesNumeroOsWhenEmpty(): void
+    {
+        $capturedParams = [];
+        $sqls = [];
+        $dbMock = $this->createMock(\database::class);
+        $dbMock->method('query')->willReturnCallback(
+            function (string $sql, array $params = []) use (&$capturedParams, &$sqls) {
+                $sqls[] = $sql;
+                if (str_contains($sql, 'SELECT LAST_INSERT_ID')) {
+                    return ['status' => 'success', 'data' => [(object)['seq' => 42]]];
+                }
+                if (str_contains($sql, 'INSERT INTO os_numero_contador')) {
+                    return ['status' => 'success', 'data' => []];
+                }
+                if (str_contains($sql, 'FROM equipamentos') && str_contains($sql, 'WHERE id = :id')) {
+                    return ['status' => 'success', 'data' => [(object)['id' => 5, 'secretaria_id' => 3]]];
+                }
+                if (str_contains($sql, 'INSERT INTO equipamentos_manutencoes')) {
+                    $capturedParams = array_merge($capturedParams, $params);
+                }
+                return ['status' => 'success', 'data' => []];
+            }
+        );
+
+        $svc = new \App\Services\ManutencaoService($dbMock, $this->camerasConfig());
+        $svc->createOs([
+            'equipamento_id' => 5,
+            'problemas' => 'Câmera sem imagem há 3 dias.',
+            'data_hora' => '2026-08-16T10:00',
+        ], 2);
+
+        $this->assertMatchesRegularExpression('/^OS-\d{8}-000042$/', (string)($capturedParams[':numero_os'] ?? ''));
+        // Prefixo é a data de hoje; a sequência vem do contador contínuo.
+        $this->assertSame(date('Ymd'), substr((string)($capturedParams[':numero_os'] ?? ''), 3, 8));
+        $this->assertNotFalse(
+            array_search(true, array_map(fn(string $sql): bool => str_contains($sql, 'os_numero_contador'), $sqls), true),
+            'Deve usar o contador contínuo os_numero_contador.'
+        );
+    }
+
+    public function testCreateOsKeepsManualNumeroOsWhenProvided(): void
+    {
+        $sqls = [];
+        $capturedParams = [];
+        $dbMock = $this->createMock(\database::class);
+        $dbMock->method('query')->willReturnCallback(
+            function (string $sql, array $params = []) use (&$sqls, &$capturedParams) {
+                $sqls[] = $sql;
+                if (str_contains($sql, 'FROM equipamentos') && str_contains($sql, 'WHERE id = :id')) {
+                    return ['status' => 'success', 'data' => [(object)['id' => 5, 'secretaria_id' => 3]]];
+                }
+                if (str_contains($sql, 'INSERT INTO equipamentos_manutencoes')) {
+                    $capturedParams = $params;
+                }
+                return ['status' => 'success', 'data' => []];
+            }
+        );
+
+        $svc = new \App\Services\ManutencaoService($dbMock, $this->camerasConfig());
+        $svc->createOs([
+            'equipamento_id' => 5,
+            'problemas' => 'Câmera sem imagem há 3 dias.',
+            'numero_os' => 'OS-EXT-99',
+        ], 2);
+
+        $this->assertSame('OS-EXT-99', $capturedParams[':numero_os'] ?? null);
+        $this->assertFalse(
+            (bool)array_filter($sqls, fn(string $sql): bool => str_contains($sql, 'os_numero_contador')),
+            'Não deve consultar a sequência quando o número é informado.'
+        );
+    }
+
+    public function testCreateOsAlarmesGeneratesNumeroOsWhenEmpty(): void
+    {
+        $capturedParams = [];
+        $dbMock = $this->createMock(\database::class);
+        $dbMock->expects($this->once())->method('setUserContext');
+        $dbMock->method('query')->willReturnCallback(
+            function (string $sql, array $params = []) use (&$capturedParams) {
+                if (str_contains($sql, 'SELECT LAST_INSERT_ID')) {
+                    return ['status' => 'success', 'data' => [(object)['seq' => 7]]];
+                }
+                if (str_contains($sql, 'FROM central_alarmes')) {
+                    return ['status' => 'success', 'data' => [(object)['id' => 5]]];
+                }
+                if (str_contains($sql, 'INSERT INTO alarmes_manutencoes')) {
+                    $capturedParams = $params;
+                }
+                return ['status' => 'success', 'data' => []];
+            }
+        );
+
+        $svc = new \App\Services\ManutencaoService($dbMock, $this->alarmesConfig());
+        $svc->createOs([
+            'alarme_id' => 5,
+            'problemas' => 'Alarme sem comunicação com a central.',
+            'data_hora' => '2026-08-16T09:30',
+        ], 3);
+
+        $this->assertMatchesRegularExpression('/^OS-\d{8}-000007$/', (string)($capturedParams[':numero_os'] ?? ''));
+    }
+
+    public function testFinalizeOsGeneratesNumeroOsWhenExistingIsEmpty(): void
+    {
+        $capturedParams = [];
+        $dbMock = $this->createMock(\database::class);
+        $dbMock->method('query')->willReturnCallback(
+            function (string $sql, array $params = []) use (&$capturedParams) {
+                if (str_contains($sql, 'SELECT LAST_INSERT_ID')) {
+                    return ['status' => 'success', 'data' => [(object)['seq' => 9]]];
+                }
+                if (str_starts_with($sql, 'SELECT') && str_contains($sql, 'WHERE id = :id')) {
+                    return ['status' => 'success', 'data' => [(object)['id' => 10, 'equipamento_id' => 5, 'numero_os' => null, 'os_status_id' => 2]]];
+                }
+                if (str_starts_with($sql, 'UPDATE equipamentos_manutencoes')) {
+                    $capturedParams = $params;
+                }
+                return ['status' => 'success', 'data' => []];
+            }
+        );
+
+        $svc = new \App\Services\ManutencaoService($dbMock, $this->camerasConfig());
+        $svc->finalizeOs([
+            'os_id' => 10,
+            'equipamento_id' => 5,
+            'descricao' => 'Manutenção concluída com sucesso na câmera.',
+        ], 2);
+
+        $this->assertMatchesRegularExpression('/^OS-\d{8}-000009$/', (string)($capturedParams[':numero_os'] ?? ''));
+    }
+
+    public function testFinalizeOsUsesPayloadNumeroOsWhenProvided(): void
+    {
+        $sqls = [];
+        $capturedParams = [];
+        $dbMock = $this->createMock(\database::class);
+        $dbMock->method('query')->willReturnCallback(
+            function (string $sql, array $params = []) use (&$sqls, &$capturedParams) {
+                $sqls[] = $sql;
+                if (str_starts_with($sql, 'SELECT') && str_contains($sql, 'WHERE id = :id')) {
+                    return ['status' => 'success', 'data' => [(object)['id' => 10, 'equipamento_id' => 5, 'numero_os' => 'OS-20261212-000010', 'os_status_id' => 2]]];
+                }
+                if (str_starts_with($sql, 'UPDATE equipamentos_manutencoes')) {
+                    $capturedParams = $params;
+                }
+                return ['status' => 'success', 'data' => []];
+            }
+        );
+
+        $svc = new \App\Services\ManutencaoService($dbMock, $this->camerasConfig());
+        $svc->finalizeOs([
+            'os_id' => 10,
+            'equipamento_id' => 5,
+            'descricao' => 'Manutenção concluída com sucesso na câmera.',
+            'numero_os' => 'OS-MANUAL-1',
+        ], 2);
+
+        $this->assertSame('OS-MANUAL-1', $capturedParams[':numero_os'] ?? null);
+        $this->assertFalse(
+            (bool)array_filter($sqls, fn(string $sql): bool => str_contains($sql, 'os_numero_contador')),
+            'Não deve consultar a sequência quando o número é informado.'
+        );
+    }
+
+    public function testFinalizeOsRejectsInvalidNumeroOs(): void
+    {
+        $dbMock = $this->createMock(\database::class);
+        $svc = new \App\Services\ManutencaoService($dbMock, $this->camerasConfig());
+
+        try {
+            $svc->finalizeOs([
+                'os_id' => 10,
+                'equipamento_id' => 5,
+                'descricao' => 'Manutenção concluída com sucesso na câmera.',
+                'numero_os' => 'os#1!',
+            ], 2);
+            $this->fail('Esperava ServiceException');
+        } catch (ServiceException $e) {
+            $this->assertSame('VALIDATION_ERROR', $e->getErrorCode());
+        }
     }
 
     public function testFinalizeOsRejectsNonExecutingStatus(): void
