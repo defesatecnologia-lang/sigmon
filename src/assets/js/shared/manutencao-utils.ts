@@ -56,11 +56,18 @@ import { escapeHtml } from '../utils/html';
   window.renderSelectOptions = function renderSelectOptions(selectId: string, data: Array<Record<string, unknown>> | null | undefined, includeEmptyLabel: string | false | undefined): void {
     const select = document.getElementById(selectId) as HTMLSelectElement | null;
     if (!select) return;
+    // Payload sem as listas (ex.: include_lists=0) traz []: nao apagar as
+    // opcoes ja carregadas nem a selecao do usuario.
+    if (!data || data.length === 0) return;
+    const currentValue = select.value;
     const baseOption = includeEmptyLabel ? `<option value="">${escapeHtml(includeEmptyLabel)}</option>` : '';
-    const options = (data || []).map((item) => {
+    const options = data.map((item) => {
       return `<option value="${escapeHtml(String(item.id))}">${escapeHtml(String(item.nome || ''))}</option>`;
     }).join('');
     select.innerHTML = baseOption + options;
+    if (currentValue && Array.from(select.options).some((option) => option.value === currentValue)) {
+      select.value = currentValue;
+    }
   };
 
   window.hasSelectableOptions = function hasSelectableOptions(selectId: string): boolean {

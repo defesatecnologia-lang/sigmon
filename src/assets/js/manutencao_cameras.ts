@@ -53,10 +53,8 @@ import { bindAppReady } from './utils/app-ready';
       return;
     }
 
-    if (state._abortController) {
-      state._abortController.abort();
-    }
-    state._abortController = new AbortController();
+    // Controller proprio: nao abortar o fetchDados em andamento.
+    const controller = new AbortController();
 
     const params = new URLSearchParams();
     params.set('page_num', '1');
@@ -67,7 +65,7 @@ import { bindAppReady } from './utils/app-ready';
       headers: { Accept: 'application/json' },
       credentials: 'same-origin',
       cache: 'no-store',
-      signal: state._abortController!.signal
+      signal: controller.signal
     });
 
     if (!response.ok) {
@@ -79,10 +77,10 @@ import { bindAppReady } from './utils/app-ready';
     }
 
     const data = (payload.data || {}) as Record<string, unknown>;
-    if (Array.isArray(data.procedimento_options)) {
+    if (Array.isArray(data.procedimento_options) && data.procedimento_options.length > 0) {
       renderSelectOptions('procedimento_id', data.procedimento_options as Array<Record<string, unknown>>, 'Selecione...');
     }
-    if (Array.isArray(data.status_options)) {
+    if (Array.isArray(data.status_options) && data.status_options.length > 0) {
       renderSelectOptions('status_id', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
     }
     state.defaultProcedimentoId = String((data as any)?.defaults?.procedimento_id || state.defaultProcedimentoId || '');
@@ -451,10 +449,10 @@ import { bindAppReady } from './utils/app-ready';
 
       const data = (payload.data || {}) as Record<string, unknown>;
       if (Array.isArray(data.cameras)) renderCameras(data.cameras as Array<Record<string, unknown>>);
-      if (Array.isArray(data.procedimento_options)) renderSelectOptions('procedimento_id', data.procedimento_options as Array<Record<string, unknown>>, 'Selecione...');
-      if (Array.isArray(data.status_options)) renderSelectOptions('status_id', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
+      if (Array.isArray(data.procedimento_options) && data.procedimento_options.length > 0) renderSelectOptions('procedimento_id', data.procedimento_options as Array<Record<string, unknown>>, 'Selecione...');
+      if (Array.isArray(data.status_options) && data.status_options.length > 0) renderSelectOptions('status_id', data.status_options as Array<Record<string, unknown>>, 'Manter status atual');
       state.defaultProcedimentoId = String((data as any)?.defaults?.procedimento_id || state.defaultProcedimentoId || '');
-      if (Array.isArray(data.cameras) || Array.isArray(data.procedimento_options) || Array.isArray(data.status_options)) state.listsLoaded = true;
+      if ((Array.isArray(data.procedimento_options) && data.procedimento_options.length > 0) || (Array.isArray(data.status_options) && data.status_options.length > 0)) state.listsLoaded = true;
 
       const cameraToSet = state.cameraSelecionada || (document.getElementById('equipamento_id') as HTMLSelectElement)?.value || '';
       if (cameraToSet) {

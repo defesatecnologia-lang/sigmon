@@ -169,7 +169,7 @@ class ChartManager {
             const s = String(item.status || '').toUpperCase().trim();
             if (s === 'ATIVO' || s === 'FUNCIONANDO') {
                 funcionando += qty;
-            } else if (s === 'INATIVO' || s === 'PARADO' || s === 'DESATIVADO') {
+            } else if (s === 'INATIVO' || s === 'PARADO' || s === 'PARADA' || s === 'DESATIVADO' || s === 'DESATIVADA') {
                 parada += qty;
             } else if (s === '' || s === 'SEM STATUS' || s === 'NULL') {
                 semAlarme += qty;
