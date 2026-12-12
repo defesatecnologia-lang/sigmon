@@ -177,10 +177,7 @@ class ManutencaoService
         if (strlen($problemas) > 1000) {
             throw ServiceException::validation('Problemas não pode exceder 1000 caracteres.');
         }
-        if ((bool)($cfg['validate_numero_os'] ?? false) && $numeroOs !== null
-            && (strlen($numeroOs) > 50 || preg_match('/^[A-Za-z0-9\-_\/]+$/', $numeroOs) !== 1)) {
-            throw ServiceException::validation('Número da OS inválido. Use apenas letras, números, -, _ ou / (máx. 50 chars).');
-        }
+        $this->validarNumeroOs($numeroOs);
 
         $entityResult = $this->db->query((string)($cfg['create_entity_lookup'] ?? ''), [':id' => $entityId]);
         if ($entityResult['status'] !== 'success' || empty($entityResult['data'])) {
@@ -188,6 +185,13 @@ class ManutencaoService
         }
         $this->verifyScope($entityId);
         $entityData = (array)$entityResult['data'][0];
+
+        // Sem número informado, gera automaticamente (OS-AAAAMMDD-000001).
+        // Os create_insert leem numero_os do payload, então grava nele.
+        if ($numeroOs === null) {
+            $numeroOs = $this->gerarNumeroOs();
+            $payload['numero_os'] = $numeroOs;
+        }
 
         $this->audit();
 
@@ -277,6 +281,7 @@ class ManutencaoService
         if ($pecasPrevistas !== null && strlen($pecasPrevistas) > 255) {
             throw ServiceException::validation('Peças previstas não pode exceder 255 caracteres.');
         }
+        $this->validarNumeroOs($numeroOs);
 
         $this->verifyScope($entityId);
 
@@ -290,6 +295,13 @@ class ManutencaoService
         }
         if (($osRecord['os_status_id'] ?? 0) !== 2) {
             throw ServiceException::validation('A ordem de serviço precisa estar em execução antes de finalizar.');
+        }
+
+        // Número da OS na finalização: o informado vence; sem ele, mantém o
+        // que já está cadastrado; OS legada sem número ganha um automático.
+        if ($numeroOs === null) {
+            $numeroExistente = trim((string)($osRecord['numero_os'] ?? ''));
+            $numeroOs = $numeroExistente !== '' ? $numeroExistente : $this->gerarNumeroOs();
         }
 
         $this->audit();
@@ -319,6 +331,47 @@ class ManutencaoService
 
         $this->db->commit();
         $this->invalidateEntityListCache();
+    }
+
+    /**
+     * Gera o próximo número de OS: OS-AAAAMMDD-000001.
+     *
+     * Sequência única por dia, compartilhada entre câmeras e alarmes
+     * (tabela os_numero_sequencia). O upsert com LAST_INSERT_ID() é
+     * atômico por sessão: requisições simultâneas recebem números
+     * distintos e excluir uma OS não libera o número para reuso.
+     * A data é a de hoje no fuso da aplicação (APP_TIMEZONE), não a
+     * data_hora digitada na abertura.
+     */
+    private function gerarNumeroOs(): string
+    {
+        $data = date('Ymd');
+
+        $upsert = $this->db->query(
+            'INSERT INTO os_numero_sequencia (data_os, ultimo_numero)
+             VALUES (:data_os, LAST_INSERT_ID(1))
+             ON DUPLICATE KEY UPDATE ultimo_numero = LAST_INSERT_ID(ultimo_numero + 1)',
+            [':data_os' => $data]
+        );
+        if (($upsert['status'] ?? '') !== 'success') {
+            throw ServiceException::internal('Falha ao gerar número da ordem de serviço.');
+        }
+
+        $result = $this->db->query('SELECT LAST_INSERT_ID() AS seq');
+        $seq = (int)(($result['data'][0]->seq ?? 0));
+        if (($result['status'] ?? '') !== 'success' || $seq <= 0) {
+            throw ServiceException::internal('Falha ao gerar número da ordem de serviço.');
+        }
+
+        return 'OS-' . $data . '-' . str_pad((string)$seq, 6, '0', STR_PAD_LEFT);
+    }
+
+    private function validarNumeroOs(?string $numeroOs): void
+    {
+        if ((bool)($this->cfg['validate_numero_os'] ?? false) && $numeroOs !== null
+            && (strlen($numeroOs) > 50 || preg_match('/^[A-Za-z0-9\-_\/]+$/', $numeroOs) !== 1)) {
+            throw ServiceException::validation('Número da OS inválido. Use apenas letras, números, -, _ ou / (máx. 50 chars).');
+        }
     }
 
     private function entityId(array $input): int
@@ -468,7 +521,7 @@ class ManutencaoService
 
     private function buildOsLookupSql(): string
     {
-        return 'SELECT id, ' . $this->cfg['entity_column'] . ', os_status_id FROM '
+        return 'SELECT id, ' . $this->cfg['entity_column'] . ', numero_os, os_status_id FROM '
             . $this->cfg['table'] . ' WHERE id = :id LIMIT 1';
     }
 
