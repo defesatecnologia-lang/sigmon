@@ -1,6 +1,7 @@
 class HomeDashboard extends (window.DashboardCore as any) {
     chartManager: any;
     _loading = false;
+    _falhaRetentou = false;
     private _listenersAbort: AbortController | null = null;
 
     constructor() {
@@ -41,11 +42,17 @@ class HomeDashboard extends (window.DashboardCore as any) {
             const endpoint = `${this.getApiBase()}api_dashboard`;
             const payload = await this.fetchData(endpoint) as ApiResponse<Record<string, unknown>>;
             this.data = payload && payload.success ? payload : null;
+            this._falhaRetentou = false;
             this.updateUI();
         } catch (error) {
             console.error('Falha ao carregar dados:', error);
-            if (typeof window.showToast === 'function') {
-                window.showToast('Falha ao carregar dados do dashboard. Tentando novamente...', 'warning');
+            // 1 retry apos 2s (falhas transitorias de rede sao comuns);
+            // o aviso so aparece se a segunda tentativa tambem falhar.
+            if (!this._falhaRetentou) {
+                this._falhaRetentou = true;
+                setTimeout(() => { void this.loadData(); }, 2000);
+            } else if (typeof window.showToast === 'function') {
+                window.showToast('Falha ao carregar dados do dashboard.', 'warning');
             }
         } finally {
             this._loading = false;
