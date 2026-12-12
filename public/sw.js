@@ -3,9 +3,9 @@
  * v5 - Lê sw-assets.json pós-build para pré-cachear assets Vite com hash
  */
 
-const CACHE_NAME = 'sigmon-app-v14';
-const API_CACHE = 'sigmon-api-v14';
-const ASSETS_CACHE = 'sigmon-assets-v14';
+const CACHE_NAME = 'sigmon-app-v15';
+const API_CACHE = 'sigmon-api-v15';
+const ASSETS_CACHE = 'sigmon-assets-v15';
 
 let BASE_URL = '';
 
@@ -115,11 +115,17 @@ self.addEventListener('fetch', event => {
   // Falha de rede vira 503 JSON em vez de rejeitar o FetchEvent
   // (evita "network error response: promise was rejected" no console);
   // a pagina trata !ok normalmente e pode tentar de novo.
+  // Excecao: session_check (polling de fundo) responde 200 marcado —
+  // um 503 geraria "GET ... 503" no console a cada queda transitoria,
+  // e o cliente apenas ignora o tick e tenta no proximo intervalo.
   if (url.pathname.includes('/api/') || url.search.includes('page=api/')) {
+    const isSessionCheck = /session_check/.test(url.search) || /session_check/.test(url.pathname);
     event.respondWith(
       fetchWithRetry(request).catch(() => new Response(
         JSON.stringify({ success: false, code: 'NETWORK_ERROR', message: 'Sem conexão com o servidor', data: [] }),
-        { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+        isSessionCheck
+          ? { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-SW-Network-Error': '1' } }
+          : { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
       ))
     );
     return;

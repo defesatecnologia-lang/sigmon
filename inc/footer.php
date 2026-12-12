@@ -377,6 +377,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 credentials: 'same-origin'
             })
             .then(res => {
+                // SW sem rede (200 marcado): ignora este tick; o próximo
+                // session_check (30s) confirmará a sessão normalmente.
+                if (res.headers.get('x-sw-network-error') === '1') return null;
                 if (res.status === 401) {
                     if (!isRetry) {
                         window.setTimeout(() => doSessionCheck(true), 1200);
