@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 import { escapeHtml } from './utils/html';
 
 (function (): void {
@@ -161,13 +162,10 @@ import { escapeHtml } from './utils/html';
 
   function onReady(): void {
     if (!document.body.classList.contains('page-auditoria_alarmes')) return;
+    if (!document.body.classList.contains('page-auditoria_alarmes')) return;
     bindEvents();
     fetchAuditoria();
   }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', onReady);
-  } else {
-    onReady();
-  }
+  bindAppReady(onReady);
 })();
 export {};

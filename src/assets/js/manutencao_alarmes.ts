@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 // Versão Otimizada do JavaScript para Manutenção de Alarmes
 // Versão 2.0 com módulos centralizados e performance melhorada
 
@@ -706,12 +707,14 @@
       </tr>
     `).join('');
 
+    // CSP herdado da janela-mãe: o <style> precisa da nonce atual
+    const cspNonce = (document.querySelector('script[nonce]') as HTMLScriptElement | null)?.nonce || '';
     const reportHtml = `<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <title>Relatório Manutenção Alarmes</title>
-  <style>
+  <style nonce="${cspNonce}">
     body { font-family: Arial, sans-serif; font-size: 12px; margin: 24px; }
     h1 { margin: 0 0 8px; font-size: 18px; }
     .meta { margin-bottom: 16px; color: #444; }
@@ -863,6 +866,7 @@
 
   async function init() {
     if (!document.body.classList.contains('page-manutencao_alarmes')) return;
+    if (!document.body.classList.contains('page-manutencao_alarmes')) return;
 
     (document.getElementById('data_hora_os') as HTMLInputElement).value = toDateTimeLocalNow();
     (document.getElementById('data_hora') as HTMLInputElement).value = toDateTimeLocalNow();
@@ -879,10 +883,6 @@
     } finally { hideLoading(); }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  bindAppReady(init);
 })();
 export {};

@@ -1,6 +1,8 @@
+import { bindAppReady } from './utils/app-ready';
 import { initAutocomplete } from './utils/autocomplete-utils';
 
-document.addEventListener('DOMContentLoaded', () => {
+bindAppReady(() => {
+  if (!document.body.classList.contains('page-listar_locais')) return;
     const input = document.getElementById('filtro_nome') as HTMLInputElement | null;
     if (!input) return;
     const form = input.form;

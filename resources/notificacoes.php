@@ -64,7 +64,7 @@ vite_page_js('notificacoes');
             <div class="d-flex gap-2">
                 <form method="get" class="d-flex gap-2">
                     <input type="hidden" name="page" value="notificacoes">
-                    <select name="filtro_tipo" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                    <select name="filtro_tipo" id="filtroTipoNotificacoes" class="form-select form-select-sm w-auto">
                         <option value="">Todos os tipos</option>
                         <?php foreach ($tiposNotificacao as $val => $label): ?>
                         <option value="<?= $val ?>" <?= $filtroTipo === $val ? 'selected' : '' ?>><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></option>
@@ -147,3 +147,8 @@ vite_page_js('notificacoes');
         </div>
     </div>
 </div>
+<script nonce="<?= htmlspecialchars($CSP_NONCE ?? '', ENT_QUOTES, 'UTF-8') ?>">
+document.getElementById('filtroTipoNotificacoes')?.addEventListener('change', function () {
+    this.form?.submit();
+});
+</script>

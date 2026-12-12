@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 import { CLASSIFICACAO_MAP } from './utils/classificacao-endereco';
 import { limparContaInvalida, marcarContaInvalida, validarFormatoConta } from './utils/alarme-conta-field';
 
@@ -451,6 +452,7 @@ export class EditarCamera {
 let editarCameraInstance: EditarCamera;
 
 function onReady(): void {
+  if (!document.body.classList.contains('page-editar_cameras')) return;
     editarCameraInstance = new EditarCamera();
     initCameraEditor();
 }
@@ -753,9 +755,5 @@ async function initCameraEditor(): Promise<void> {
     }
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', onReady);
-} else {
-    onReady();
-}
+bindAppReady(onReady);
 export {};

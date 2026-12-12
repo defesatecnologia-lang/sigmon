@@ -31,7 +31,10 @@ try {
         $params[] = $tipoLocalId;
     }
 
-    if ($nivel !== 'admin' && $secretariaId !== null) {
+    // Mesmo criterio de escopo do dashboard/relatorios: apenas nivel
+    // 'user' e restrito a propria secretaria; admin/supervisor veem
+    // todos (supervisor tem acesso global — ver verificarEscopoEquipamento).
+    if ($nivel === 'user' && $secretariaId !== null) {
         $where[] = 'l.secretaria_id = ?';
         $params[] = $secretariaId;
     }

@@ -71,3 +71,79 @@ Verificação: `php -l` limpo nos arquivos alterados, `sh -n`/shellcheck no entr
 - Relatório: autocomplete de locais sob demanda (hoje a lista inteira vai embutida no HTML, agora cacheada no servidor), projeção de colunas no servidor, busca de IP exata/prefixo, keyset pagination.
 - Navegação parcial (SPA/Turbo) com prefetch — elimina o reload MPA a cada clique.
 - Medição antes/depois em ambiente com DB (curl `-w`, `$upstream_response_time` no nginx, slow log).
+
+---
+
+## Rodada 2 (2026-12-12, ambiente dev dockerizado com massa de teste)
+
+Aplicado sobre o ambiente `docker-compose.yml` com DB populado (10 mil equipamentos, 20 mil manutenções de equipamentos, 3 mil alarmes, 8 mil manutenções de alarmes, 400 locais — massa apenas no volume local, fora do repo):
+
+1. **Migration `2026_12_12_120000_add_performance_indexes`**: índices `equipamentos(deleted_at, data_instalacao)` (relatório deixa de fazer filesort — confirmado via `EXPLAIN`), `equipamentos_manutencoes(data_hora)` e `alarmes_manutencoes(data_hora)` (dashboard). Aplicada automaticamente pelo auto-migrate do dev e pelo entrypoint em prod.
+2. **Dashboard consolidado** (`api/v2/api_dashboard.php`): 9 queries → 6. Status/tipo/tipo_camera de equipamentos em 1 GROUP BY (agregação em PHP, shapes de saída idênticos); atrasadas+resolvidos+em_analise de alarmes em 1 varredura; subquery de "problemas" restrita aos equipamentos em MANUTENCAO (antes agrupava todas as manutenções). TTL do cache 60s → 300s.
+3. **RateLimiter em GET via arquivo** (`api/bootstrap-api.php`): token bucket em `storage/ratelimit` (FS compartilhado + flock), eliminando probe+SELECT+INSERT no DB por request GET. Escrita segue no DB (sliding window).
+4. **Relatório de câmeras**: busca por IP com cara de IP (só dígitos/pontos) vira prefixo `LIKE 'termo%'` usando `idx_equip_ip`; texto livre mantém substring. Autocomplete de locais sob demanda via `api_locais?q=` com debounce (250 ms) na página — removidos o `SELECT` de todos os locais e o atributo `data-locais` do HTML. `api_locais` passa a restringir por secretaria apenas o nível `user` (supervisor volta a ter acesso global, como no restante do sistema).
+5. **nginx**: `log_format main` agora registra `rt=$request_time urt=$upstream_response_time`.
+
+### Medições (dev local, máquina rápida, DB com massa acima — valores relativos)
+
+| Chamada | Antes | Depois |
+| --- | --- | --- |
+| dashboard cold (miss) | ~483 ms | ~420 ms |
+| dashboard warm (hit) | 50–140 ms | 20–41 ms |
+| relatórios página 150 (`OFFSET 7450`) | ~211 ms | ~126 ms |
+| relatórios pesquisa `10.5.` | ~72 ms | ~29 ms |
+
+Equivalência validada: agregados do dashboard idênticos (stats/tipos/status — conferido via SQL e via API), conjunto de "problemas" idêntico nas duas direções (`EXCEPT` = 0/0; a ordem dos 5 primeiros difere só por empate de timestamp na massa seed), pesquisa `10.5.` com total e IPs idênticos (500).
+
+Verificação: `php -l` limpo, `npm run build` OK, PHPUnit Unit 216/216, Vitest 152/152, smoke no ambiente dockerizado (login, home, relatórios, APIs, `renovar_sessao` POST).
+
+### Ainda pendente
+
+- ~~Redis/Memcached compartilhado~~ → aplicado na rodada 3 (abaixo).
+- Projeção de colunas no servidor e keyset pagination nos relatórios.
+- Navegação parcial (SPA/Turbo) com prefetch.
+
+---
+
+## Rodada 3 (2026-12-12) — Redis compartilhado
+
+Objetivo: eliminar o APCu por processo (hit-rate ~1/N_workers) sem reescrever os ~107 pontos de uso de `apcu_*` em 16 arquivos.
+
+**Desenho:**
+- `App\Cache\SharedCache` (`src/Cache/SharedCache.php`): Redis quando `SIGMON_REDIS_HOST` configurado + extensão `redis`; sem Redis, degrada para no-op (miss), que é o comportamento que todos os chamadores já tratam. Valores serializados; `keys()` via `SCAN`.
+- `src/Cache/apcu_polyfill.php`: se a extensão APCu **não** estiver carregada, define `apcu_fetch/store/delete/cache_info` sobre o `SharedCache`. Carregado via `files` do composer. Com APCu carregado, nada é definido (comportamento nativo antigo).
+- **Dockerfiles**: `pecl install redis` no lugar de `apcu` (dev Apache e prod nginx/FPM) — o polyfill só atua sem o APCu, então ele NÃO é mais habilitado. Linhas `apc.*` do opcache.ini removidas.
+- **Composes**: serviço `redis:7-alpine` (cache efêmero, `--save "" --appendonly no`); dev em `network_mode: host` com `SIGMON_REDIS_HOST=127.0.0.1`; prod só na rede `backend` (sem porta publicada), `SIGMON_REDIS_HOST=redis`, `depends_on: service_healthy`. `.env.prod.example` documenta as vars.
+
+**Validação (ambiente dockerizado):**
+- App sobe com `redis` e sem `apcu`; `apcu_store/fetch/cache_info` respondem via Redis (`sigmon:cache:*`).
+- Degradação graciosa: com Redis parado, páginas seguem 200 (misses/no-op).
+- Fluxo completo no Chromium (Playwright em container): login → home → relatórios (câmeras/alarmes) → controle → listar — **0 erros de console/página/rede**; Redis populado com `dashboard:global`, `rel_cameras:*`, `cameras:*`, `locais_all`, `lookup_*`, `notif_count:all`, `session_valid:*`, `vite_manifest`.
+- PHPUnit Unit 216/216; PHPStan nível 5 zerado em `src/Cache` + arquivos tocados (stub mínimo de `Redis` em `phpstan-stubs.php`); `docker build --check` limpo nos dois Dockerfiles; `docker compose config` válido (dev e prod).
+
+**Armadilha encontrada no caminho:** o cursor do `SCAN` do phpredis precisa iniciar em `null` (iniciar em `0` retorna `false`) — detalhe que o phpstan também exigiu tratar por helper tipado.
+
+### Ainda pendente
+
+- Projeção de colunas no servidor e keyset pagination nos relatórios.
+
+---
+
+## Rodada 4 (2026-12-12) — Navegação parcial (PJAX/Turbo-lite)
+
+Implementa os critérios: histórico voltar/avançar, URLs diretas, autenticação/permissões no servidor, estados de loading, tratamento de erros e compatibilidade com formulários/downloads.
+
+**Como funciona:**
+- `public/index.php` [10]: com `X-Requested-With: PJAX`, responde **só o fragmento** da página (sem header/footer — layout persiste no cliente em `#app-main`, delimitado por `<main id="app-main">` em `inc/header.php`/`inc/footer.php`). Se a sessão caiu, envia `X-Pjax-Login: 1`.
+- `src/assets/js/core/pjax.ts`: intercepta só cliques em `<a>` internos `?page=...` que sejam páginas de layout. **Não** intercepta formulários (POST continua navegação completa), `page=api/*` (downloads/anexos/exports), `action_*`/logout, `target=_blank`, modificadores de clique, âncoras da mesma página ou `[data-no-pjax]`. `pushState`/`popstate` com as mesmas URLs de sempre; falha de rede/HTTP ou resposta de login → fallback para navegação completa. Barra de progresso (CSS externo — CSP proíbe style attr) + `aria-busy`.
+- **Snapshots de nós vivos**: voltar/avançar restaura o DOM real (sem reparse — reparse via `innerHTML` redispara o CSP nos atributos `style` de canvases/barras e perderia bitmaps), com scroll restaurado e `app:ready` redisparado.
+- **Inicialização das páginas**: novo `utils/app-ready.ts` (`bindAppReady`) substitui o padrão `readyState/DOMContentLoaded` nas 18 folhas: roda na visita (load completo ou PJAX), uma vez por visita (guarda por `visitId`), e só na própria página (guarda `body.page-*`, pois callbacks de outras páginas também ouvem o evento). Scripts da página destino são reinseridos como clones com a **nonce do documento vivo** (a do documento buscado é outra; o próprio `DOMParser` já dispararia a violação — por isso o servidor manda fragmento e os `<style>` são extraídos antes do parse e reinseridos com a nonce atual).
+- **SW**: requisições PJAX são network-only (nunca cacheia HTML autenticado); falha de rede responde 200 marcado `X-SW-Network-Error` (um 503 geraria "Failed to load resource" no console) e o cliente cai para navegação completa. Caches v14.
+- **Corrida de sessão (causa-raiz)**: `renovar_sessao` não regenera mais o id a cada renovação — com PJAX/polling concorrentes, requests em voo com o cookie antigo recebiam 401 intermitente (sessão_check/API). Regeneração permanece onde importa (login, recuperação de senha); o `session_check` ganhou 1 retry após 1,2s como defesa residual. Intervalos de listagens/home ganharam guarda `body.page-*` (não poll fora da página) e limpeza de intervalo duplicado; `HomeDashboard.destroy()` agora destrói também os gráficos (`ChartManager.destroyAll`).
+
+**Validação (Chromium em container, 2 rodadas consecutivas):** login por formulário completo → navegação PJAX sem reload (marker preservado) → init da página + autocomplete sob demanda → download CSV do relatório → voltar/avançar sem reload com init repetido → deep link direto → falha de rede simulada no fetch PJAX caindo para load completo → logout por formulário e voltar caindo no login do servidor. **0 erros inesperados de console/página/rede** nas duas rodadas. PHPUnit Unit 216/216, Vitest 152/152 (setup de `editar-cameras-busca` ajustado para a classe `page-*` no body, como no HTML real), `tsc --noEmit` limpo, builds OK.
+
+### Ainda pendente
+
+- Projeção de colunas no servidor e keyset pagination nos relatórios.
+- Prefetch de links do menu (próximo passo natural sobre o PJAX).

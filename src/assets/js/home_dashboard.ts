@@ -1,6 +1,8 @@
+import { bindAppReady } from './utils/app-ready';
 class HomeDashboard extends (window.DashboardCore as any) {
     chartManager: any;
     _loading = false;
+    _falhaRetentou = false;
     private _listenersAbort: AbortController | null = null;
 
     constructor() {
@@ -41,11 +43,17 @@ class HomeDashboard extends (window.DashboardCore as any) {
             const endpoint = `${this.getApiBase()}api_dashboard`;
             const payload = await this.fetchData(endpoint) as ApiResponse<Record<string, unknown>>;
             this.data = payload && payload.success ? payload : null;
+            this._falhaRetentou = false;
             this.updateUI();
         } catch (error) {
             console.error('Falha ao carregar dados:', error);
-            if (typeof window.showToast === 'function') {
-                window.showToast('Falha ao carregar dados do dashboard. Tentando novamente...', 'warning');
+            // 1 retry apos 2s (falhas transitorias de rede sao comuns);
+            // o aviso so aparece se a segunda tentativa tambem falhar.
+            if (!this._falhaRetentou) {
+                this._falhaRetentou = true;
+                setTimeout(() => { void this.loadData(); }, 2000);
+            } else if (typeof window.showToast === 'function') {
+                window.showToast('Falha ao carregar dados do dashboard.', 'warning');
             }
         } finally {
             this._loading = false;
@@ -201,7 +209,9 @@ class HomeDashboard extends (window.DashboardCore as any) {
             clearInterval(this.updateInterval as number);
         }
         this.updateInterval = window.setInterval(() => {
-            if (!document.hidden) this.loadData();
+            // Com PJAX, a home pode estar fora da tela (snapshot): não
+            // buscar dados enquanto outra página está visível.
+            if (!document.hidden && document.body.classList.contains('page-home')) this.loadData();
         }, 30000);
     }
 
@@ -267,10 +277,16 @@ class HomeDashboard extends (window.DashboardCore as any) {
             (window as any)._homeTooltips.forEach((t: any) => t.dispose());
             (window as any)._homeTooltips = null;
         }
+        if (this.chartManager && typeof this.chartManager.destroyAll === 'function') {
+            this.chartManager.destroyAll();
+        }
     }
 }
 
 function initDashboard() {
+  if (!document.body.classList.contains('page-home')) return;
+  const paginaAnterior = (window as any).homeDashboard;
+  if (paginaAnterior && typeof paginaAnterior.destroy === 'function') paginaAnterior.destroy();
     document.body.classList.add('page-home');
     try {
         (window as any).homeDashboard = new HomeDashboard();
@@ -279,11 +295,7 @@ function initDashboard() {
     }
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initDashboard);
-} else {
-    initDashboard();
-}
+bindAppReady(initDashboard);
 
 window.addEventListener('beforeunload', () => {
     const hd = (window as any).homeDashboard;

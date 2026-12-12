@@ -228,8 +228,23 @@ if ($page === '404') {
 }
 
 // [10] Renderizar com layout (buffering global ja ativo desde o inicio)
+// Navegacao parcial (PJAX, src/assets/js/core/pjax.ts): com o header
+// X-Requested-With: PJAX respondemos SO o fragmento da pagina (sem
+// header/footer) — o layout persiste no cliente. Alem de menor, o
+// fragmento nao traz os <style> de navbar/footer, cuja nonce difere da
+// do documento vivo e disparava violacao de CSP no DOMParser do cliente.
+// Se a pagina final for o login (sessao expirada), sinalizamos via
+// header para o cliente fazer navegacao completa.
 $CURRENT_PAGE = $page;
-require_once __DIR__ . '/../inc/header.php';
-require_once $scriptPath;
-require_once __DIR__ . '/../inc/footer.php';
+$isPjaxRequest = ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'PJAX';
+if ($isPjaxRequest && $page === 'login') {
+    header('X-Pjax-Login: 1');
+}
+if ($isPjaxRequest) {
+    require_once $scriptPath;
+} else {
+    require_once __DIR__ . '/../inc/header.php';
+    require_once $scriptPath;
+    require_once __DIR__ . '/../inc/footer.php';
+}
 

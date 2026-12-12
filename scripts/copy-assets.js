@@ -145,6 +145,7 @@ if (existsSync(MANIFEST_PATH)) {
     const precacheUrls = [];
 
     precacheUrls.push('./index.php');
+    precacheUrls.push('./offline.html');
     precacheUrls.push('./images/favicon-32x32.png');
     precacheUrls.push('./images/favicon-16x16.png');
     precacheUrls.push('./images/apple-touch-icon.png');

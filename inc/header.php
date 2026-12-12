@@ -90,3 +90,7 @@ if ($viteMainJs) :
 <?php if (!in_array($CURRENT_PAGE ?? '', ['login', 'recuperar_senha'], true)) : ?>
     <?php require_once __DIR__ . '/navbar.php'; ?>
 <?php endif; ?>
+<?php // Wrapper da navegacao parcial (PJAX em src/assets/js/core/pjax.ts):
+      // o conteudo trocado via fetch fica dentro de #app-main; navbar,
+      // footer, modais e scripts de layout persistem entre navegacoes. ?>
+<main id="app-main" tabindex="-1">

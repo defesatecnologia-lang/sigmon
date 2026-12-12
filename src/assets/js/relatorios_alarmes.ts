@@ -1,6 +1,8 @@
+import { bindAppReady } from './utils/app-ready';
 import { escapeHtml } from './utils/html';
 
-document.addEventListener('DOMContentLoaded', function (): void {
+bindAppReady(function (): void {
+  if (!document.body.classList.contains('page-relatorios_alarmes')) return;
   const formFiltros = document.getElementById('formFiltros') as HTMLFormElement;
   const btnLimpar = document.getElementById('btnLimpar') as HTMLElement;
   const btnExportar = document.getElementById('btnExportar') as HTMLElement;

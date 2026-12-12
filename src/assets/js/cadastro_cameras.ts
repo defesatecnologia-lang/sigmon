@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 import { CLASSIFICACAO_MAP } from './utils/classificacao-endereco';
 import { initAutocomplete, AutocompleteItem } from './utils/autocomplete-utils';
 import { limparContaInvalida, marcarContaInvalida, validarFormatoConta } from './utils/alarme-conta-field';
@@ -934,6 +935,7 @@ function carregarDadosLocal(d: Record<string, unknown>): void {
 }
 
 function onReady(): void {
+  if (!document.body.classList.contains('page-cadastro_cameras')) return;
     new CadastroCamera();
 
     const chk = document.getElementById('temAlarme') as HTMLInputElement;
@@ -991,9 +993,5 @@ function onReady(): void {
     }
 }
 
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', onReady);
-} else {
-    onReady();
-}
+bindAppReady(onReady);
 export {};

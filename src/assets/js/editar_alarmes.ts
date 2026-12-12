@@ -1,3 +1,4 @@
+import { bindAppReady } from './utils/app-ready';
 import { escapeHtml } from './utils/html';
 import { initAutocomplete, type AutocompleteItem } from './utils/autocomplete-utils';
 import { preencherCamposLocal } from './utils/alarme-local-fill';
@@ -191,6 +192,7 @@ import { initNovoModeloAlarme } from './utils/modelo-alarme-modal';
 
   async function init(): Promise<void> {
     if (!document.body.classList.contains('page-editar_alarmes')) return;
+    if (!document.body.classList.contains('page-editar_alarmes')) return;
 
     const form = document.getElementById('formEditarAlarme') as HTMLFormElement;
     const select = document.getElementById('alarmeSelector') as HTMLSelectElement;
@@ -267,10 +269,6 @@ import { initNovoModeloAlarme } from './utils/modelo-alarme-modal';
     form?.addEventListener('submit', handleSave);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  bindAppReady(init);
 })();
 export {};

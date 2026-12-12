@@ -25,6 +25,7 @@
             "config/sentry.php",
             "inc/security.php",
             "inc/single_session.php",
+            "src/Cache/apcu_polyfill.php",
             "src/ErrorHandler.php"
         ]
     },

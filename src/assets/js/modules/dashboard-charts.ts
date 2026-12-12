@@ -239,6 +239,18 @@ class ChartManager {
             }
         });
     }
+
+    /**
+     * Destrói todas as instâncias de gráfico deste manager.
+     * Sem isto, charts de visitas anteriores à home continuam vivos
+     * (resize listeners em canvas destacados) após um swap PJAX.
+     */
+    destroyAll(): void {
+        this.charts.forEach((chart) => {
+            try { chart.destroy(); } catch { /* chart já destruído */ }
+        });
+        this.charts.clear();
+    }
 }
 
 (window as any).ChartManager = ChartManager;

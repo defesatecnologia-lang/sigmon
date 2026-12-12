@@ -29,6 +29,9 @@ describe('Edicao de cameras — busca por Nome/Local e IP', () => {
   let fetchOriginal: typeof window.fetch | undefined;
 
   beforeEach(() => {
+    // A init da pagina (bindAppReady) so roda na sua propria pagina:
+    // o <body> precisa da classe page-* como no HTML real (inc/header.php).
+    document.body.className = 'page-editar_cameras';
     document.body.innerHTML = `
       <div class="camera-search-panel">
         <label class="form-label">Buscar camera</label>
@@ -60,6 +63,7 @@ describe('Edicao de cameras — busca por Nome/Local e IP', () => {
     }
     vi.resetModules();
     document.body.innerHTML = '';
+    document.body.className = '';
   });
 
   /** Carrega a pagina: o entry (como em producao) traz os globais de ui-utils. */

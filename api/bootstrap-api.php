@@ -159,6 +159,11 @@ function executeApiRequest(?string $endpointOverride = null): void
     $rateLimiter = new RateLimiter(
         storagePath: APP_ROOT . '/storage/ratelimit',
         strategy: $isGet ? 'token_bucket' : 'sliding_window',
+        // GET (leitura, token_bucket): arquivo em storage/ratelimit —
+        // compartilhado entre workers via FS + flock, sem as 3 queries
+        // (probe/SELECT/INSERT) que o caminho DB fazia por request.
+        // Escrita (sliding_window: login/upload/etc.) segue no DB pela
+        // consistencia entre processos em endpoints sensiveis.
         configs: [
             '/^auth:/' => [10, 60],
             '/^login:/' => [5, 60],
@@ -170,6 +175,9 @@ function executeApiRequest(?string $endpointOverride = null): void
             '/^GET:/' => [120, 60],
         ]
     );
+    if ($isGet) {
+        $rateLimiter->useDatabase(false);
+    }
 
     if ($_SERVER['REQUEST_METHOD'] !== 'OPTIONS') {
         $clientIp = resolveClientIp();

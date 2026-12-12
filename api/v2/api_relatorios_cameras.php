@@ -58,7 +58,11 @@ try {
     if (!empty($_GET['pesquisa'])) {
         $pesquisaTrim = trim($_GET['pesquisa']);
         $likeSafe = str_replace(['%', '_'], ['\%', '\_'], $pesquisaTrim);
-        $pesquisa = '%' . $likeSafe . '%';
+        // Termo com cara de IP (so digitos/pontos, ex.: "10.5."): busca
+        // por prefixo — usa idx_equip_ip em vez de full scan no LIKE
+        // '%termo%'. Textos livres mantem o substring em qualquer posicao.
+        $isIpPrefixSearch = preg_match('/^[0-9.]+$/', $pesquisaTrim) === 1;
+        $pesquisa = $isIpPrefixSearch ? $likeSafe . '%' : '%' . $likeSafe . '%';
         $whereParts[] = "e.ip LIKE :pesquisa";
         $params[':pesquisa'] = $pesquisa;
     }
