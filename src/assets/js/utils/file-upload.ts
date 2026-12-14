@@ -284,32 +284,39 @@ function handleFiles(container: HTMLElement, files: FileList): void {
     }
     errorEl.textContent = ''
 
+    // Sequencial de proposito: o servidor rotaciona o token CSRF a cada
+    // upload (e devolve o novo no header X-CSRF-Token, captado em uploadFile).
+    // Disparar varios arquivos em paralelo fazia os demais falharem com
+    // 422 "Token CSRF invalido", pois liam o meta ja consumido pela 1a requisicao.
+    let fila: Promise<void> = Promise.resolve()
     Array.from(files).forEach(function (file: File) {
         if (file.size > MAX_SIZE) {
             errorEl!.textContent = 'Arquivo "' + file.name + '" excede o limite de 10 MB e foi ignorado.'
             return
         }
 
-        if (progressContainer) progressContainer.classList.remove('d-none')
-        if (progressText) progressText.textContent = 'Enviando ' + file.name + '...'
+        fila = fila.then(function () {
+            if (progressContainer) progressContainer.classList.remove('d-none')
+            if (progressText) progressText.textContent = 'Enviando ' + file.name + '...'
 
-        uploadFile(container, file, 'foto', '', function (pct: number) {
-            if (progressBar) {
-                progressBar.style.width = pct + '%'
-                progressBar.setAttribute('aria-valuenow', String(pct))
-            }
-        }).then(function () {
-            if (progressBar) progressBar.style.width = '100%'
-            setTimeout(function () {
+            return uploadFile(container, file, 'foto', '', function (pct: number) {
+                if (progressBar) {
+                    progressBar.style.width = pct + '%'
+                    progressBar.setAttribute('aria-valuenow', String(pct))
+                }
+            }).then(function () {
+                if (progressBar) progressBar.style.width = '100%'
+                setTimeout(function () {
+                    if (progressContainer) progressContainer.classList.add('d-none')
+                    if (progressBar) progressBar.style.width = '0%'
+                }, 1000)
+                loadAnexos(container)
+            }).catch(function (err: Error) {
                 if (progressContainer) progressContainer.classList.add('d-none')
                 if (progressBar) progressBar.style.width = '0%'
-            }, 1000)
-            loadAnexos(container)
-        }).catch(function (err: Error) {
-            if (progressContainer) progressContainer.classList.add('d-none')
-            if (progressBar) progressBar.style.width = '0%'
-            window.showToast!('Erro no upload: ' + err.message, 'danger')
-            loadAnexos(container)
+                window.showToast!('Erro no upload: ' + err.message, 'danger')
+                loadAnexos(container)
+            })
         })
     })
 }

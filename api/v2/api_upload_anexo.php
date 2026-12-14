@@ -101,6 +101,7 @@ try {
 
     $allowedMimes = [
         'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp',
+        'image/heic', 'image/heif', 'image/avif',
         'application/pdf',
         'application/msword',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -122,6 +123,9 @@ try {
         'image/gif' => 'gif',
         'image/webp' => 'webp',
         'image/bmp' => 'bmp',
+        'image/heic' => 'heic',
+        'image/heif' => 'heif',
+        'image/avif' => 'avif',
         'application/pdf' => 'pdf',
         'application/msword' => 'doc',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
@@ -161,7 +165,23 @@ try {
     $conteudoBinario = null;
     $thumbnailPaths = [];
 
+    // Guarda o arquivo enviado sem reprocessamento (disco ou BD).
+    // O copy() e fallback para quando nao e um upload real (ex.: testes via CLI);
+    // em requisicao web $_FILES sempre passa por is_uploaded_file/move_uploaded_file.
+    $guardarOriginal = function () use ($file, $caminhoAbsoluto, $salvarEmDisco, &$conteudoBinario): bool {
+        if ($salvarEmDisco) {
+            return is_uploaded_file($file['tmp_name'])
+                ? move_uploaded_file($file['tmp_name'], $caminhoAbsoluto)
+                : copy($file['tmp_name'], $caminhoAbsoluto);
+        }
+        $conteudoBinario = file_get_contents($file['tmp_name']);
+        return $conteudoBinario !== false;
+    };
+
     $imageMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp'];
+    // Formatos que o GD nao decodifica (fotos de celular): aceitos e guardados
+    // como arquivo original, sem reprocessamento nem thumbnails.
+    $passthroughMimes = ['image/heic', 'image/heif', 'image/avif'];
     if (in_array($detectedMime, $imageMimes, true)) {
         $gdLoaders = [
             'image/jpeg' => 'imagecreatefromjpeg',
@@ -170,31 +190,44 @@ try {
             'image/webp' => 'imagecreatefromwebp',
             'image/bmp'  => 'imagecreatefrombmp',
         ];
+        // imagegif()/imagebmp() aceitam apenas 2 argumentos; qualidade null
+        // significa nao passar o 3o argumento (passar lancaria ArgumentCountError).
         $gdSavers = [
-            'image/jpeg' => 'imagejpeg',
-            'image/png'  => 'imagepng',
-            'image/gif'  => 'imagegif',
-            'image/webp' => 'imagewebp',
-            'image/bmp'  => 'imagebmp',
+            'image/jpeg' => ['imagejpeg', 90],
+            'image/png'  => ['imagepng', -1],
+            'image/gif'  => ['imagegif', null],
+            'image/webp' => ['imagewebp', 80],
+            'image/bmp'  => ['imagebmp', null],
         ];
         $loader = $gdLoaders[$detectedMime];
-        $saver = $gdSavers[$detectedMime];
-        $src = @$loader($file['tmp_name']);
-        if ($src === false) {
+        [$saver, $quality] = $gdSavers[$detectedMime];
+
+        // GD compilado sem suporte ao formato (ex.: imagem Docker sem
+        // --with-jpeg): as funcoes nao existem e chama-las lancaria Error
+        // (HTTP 500). Nesse caso guarda-se o arquivo original, sem
+        // reprocessamento nem thumbnails, em vez de falhar o upload.
+        $semSuporteGd = !function_exists($loader) || !function_exists($saver);
+        $src = $semSuporteGd ? false : @$loader($file['tmp_name']);
+        if (!$semSuporteGd && $src === false) {
             ApiResponse::error('VALIDATION_ERROR', 'Imagem invalida ou corrompida.');
         }
-        $quality = ($detectedMime === 'image/jpeg') ? 90 : -1;
-        if ($salvarEmDisco) {
+
+        if ($src === false) {
+            if (!$guardarOriginal()) {
+                ApiResponse::internalError('Falha ao salvar imagem no servidor.');
+            }
+        } elseif ($salvarEmDisco) {
             // Salvar diretamente no FS
-            $saved = @$saver($src, $caminhoAbsoluto, $quality);
+            $saved = $quality === null ? @$saver($src, $caminhoAbsoluto) : @$saver($src, $caminhoAbsoluto, $quality);
+            @imagedestroy($src);
             if (!$saved) {
-                @imagedestroy($src);
                 ApiResponse::internalError('Falha ao salvar imagem no disco.');
             }
+            $thumbnailPaths = generateThumbnails($caminhoAbsoluto, $detectedMime);
         } else {
             // Salvar em memoria (buffer) para BD
             $tmpPath = tempnam(sys_get_temp_dir(), 'anexo_');
-            $saved = @$saver($src, $tmpPath, $quality);
+            $saved = $quality === null ? @$saver($src, $tmpPath) : @$saver($src, $tmpPath, $quality);
             @imagedestroy($src);
             if (!$saved) {
                 @unlink($tmpPath);
@@ -208,13 +241,9 @@ try {
             // Atualiza tamanho real apos reprocessamento
             $file['size'] = strlen($conteudoBinario);
         }
-        if (is_resource($src) || (is_object($src) && get_class($src) === 'GdImage')) {
-            @imagedestroy($src);
-        }
-
-        $thumbnailPaths = [];
-        if ($salvarEmDisco) {
-            $thumbnailPaths = generateThumbnails($caminhoAbsoluto, $detectedMime);
+    } elseif (in_array($detectedMime, $passthroughMimes, true)) {
+        if (!$guardarOriginal()) {
+            ApiResponse::internalError('Falha ao salvar arquivo no servidor.');
         }
     } else {
         $headerValidators = [

@@ -47,7 +47,7 @@ ARG NGINX_VERSION=1.30.9
 # bibliotecas de runtime (libssl3t64, libzip4, libcurl4t64...), que ja vem na
 # imagem base. Antes libssl-dev e os demais -dev permaneciam na imagem e
 # respondiam por 26 dos 52 alertas de OpenSSL do Trivy.
-ARG PHP_BUILD_DEPS="libpng-dev libzip-dev libonig-dev libxml2-dev libcurl4-openssl-dev pkg-config libssl-dev"
+ARG PHP_BUILD_DEPS="libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype6-dev libzip-dev libonig-dev libxml2-dev libcurl4-openssl-dev pkg-config libssl-dev"
 
 # Invalida o cache da camada do apt quando o CI passa um novo valor (a semana
 # ISO de build). Sem isso o BuildKit reutilizava a camada antiga e o
@@ -82,6 +82,7 @@ RUN echo "[build] apt cache refresh: ${APT_REFRESH}" \
     && locale-gen pt_BR.UTF-8 \
     && apt-get update \
     && apt-get install -y --no-install-recommends $PHP_BUILD_DEPS \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install pdo_mysql mbstring zip gd xml curl \
     && pecl install redis && docker-php-ext-enable redis \
     && apt-get purge -y $PHP_BUILD_DEPS \
