@@ -161,9 +161,12 @@ class HomeDashboard extends (window.DashboardCore as any) {
             const data = m.data_hora ? new Date(String(m.data_hora).replace(' ', 'T')).toLocaleString('pt-BR') : '-';
             const nome = (m.camera_nome as string) || 'ID ' + (m.equipamento_id || '-');
             const desc = m.descricao ? ((m.descricao as string).length > 100 ? (m.descricao as string).substring(0, 100) + '...' : m.descricao as string) : '-';
+            const icone = m.tipo === 'alarme'
+                ? '<i class="fas fa-bell me-1 text-warning-emphasis" title="Alarme"></i>'
+                : '<i class="fas fa-video me-1 text-primary-emphasis" title="Câmera"></i>';
             return `<tr>
                 <td>${this.escapeHtml(data)}</td>
-                <td>${this.escapeHtml(nome)}</td>
+                <td>${icone}${this.escapeHtml(nome)}</td>
                 <td>${this.escapeHtml(m.status || '-')}</td>
                 <td>${this.escapeHtml(m.serie_mac || '-')}</td>
                 <td>${this.escapeHtml(m.tecnico_responsavel || '-')}</td>
