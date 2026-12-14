@@ -44,7 +44,7 @@
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.9",
     "chart.js": "^4.6.3",
-    "js-yaml": "^5.5.0"
+    "js-yaml": "^5.6.0"
   },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,
