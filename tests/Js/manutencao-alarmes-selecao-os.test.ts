@@ -41,17 +41,17 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
         <button type="button" id="btnLimparSelecaoOs"></button>
       </div>
       <form id="formManutencaoAlarme" novalidate>
-        <input type="hidden" id="os_id">
+        <input type="hidden" id="os_id" name="os_id">
         <select id="equipamento_id" name="equipamento_id"><option value="">Selecione um alarme...</option></select>
-        <input type="datetime-local" id="data_hora">
-        <select id="procedimento_id"><option value="">Selecione...</option></select>
-        <select id="status_id"><option value="">Manter status atual</option></select>
-        <input type="text" id="tecnico">
-        <input type="text" id="numero_os">
-        <input type="text" id="local_servico">
-        <input type="text" id="endereco_servico">
-        <textarea id="descricao"></textarea>
-        <textarea id="pecas_previstas"></textarea>
+        <input type="datetime-local" id="data_hora" name="data_hora">
+        <select id="procedimento_id" name="procedimento_id"><option value="">Selecione...</option></select>
+        <select id="status_id" name="status_id"><option value="">Manter status atual</option></select>
+        <input type="text" id="tecnico" name="tecnico">
+        <input type="text" id="numero_os" name="numero_os">
+        <input type="text" id="local_servico" name="local_servico">
+        <input type="text" id="endereco_servico" name="endereco_servico">
+        <textarea id="descricao" name="descricao"></textarea>
+        <textarea id="pecas_previstas" name="pecas_previstas"></textarea>
         <button type="submit" id="btnSalvarManutencao"></button>
         <button type="button" id="btnFinalizarManutencao" class="d-none"></button>
         <button type="button" id="btnLimparFormulario"></button>
@@ -256,6 +256,40 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
 
     const urls = fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
     expect(urls.some((u) => u.includes('nocache=1'))).toBe(true);
+  });
+
+  it('apos finalizar, submit some e so resta o botao Finalizar (limpar volta ao form)', async () => {
+    await carregarPagina();
+    await recarregarDados();
+    (document.querySelector('.btn-finalizar-os') as HTMLButtonElement).click();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(getSelect().value).toBe('7');
+
+    (window as any).fetchWithTimeout = vi.fn(async (url: string, opts?: { method?: string }) => {
+      if (opts?.method === 'POST') {
+        return { ok: true, json: async () => ({ success: true, data: { message: 'ok' } }) };
+      }
+      return { ok: true, json: async () => payloadCompleto() };
+    });
+
+    (document.getElementById('descricao') as HTMLTextAreaElement).value = 'Servico realizado no alarme.';
+    const form = document.getElementById('formManutencaoAlarme') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await vi.advanceTimersByTimeAsync(500);
+
+    const btnSalvar = document.getElementById('btnSalvarManutencao') as HTMLButtonElement;
+    const btnFinalizar = document.getElementById('btnFinalizarManutencao') as HTMLButtonElement;
+    // Regressao: o finally reabilitava o submit e ele ficava visivel junto do
+    // Finalizar; clicar nele reenviava a finalizacao e o servidor rejeitava.
+    expect(btnSalvar.classList.contains('d-none')).toBe(true);
+    expect(btnFinalizar.classList.contains('d-none')).toBe(false);
+
+    btnFinalizar.click();
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(btnSalvar.classList.contains('d-none')).toBe(false);
+    expect(btnFinalizar.classList.contains('d-none')).toBe(true);
+    expect(btnSalvar.textContent).toContain('Registrar Manutenção');
   });
 
   it('limpar filtro limpa o select do alarme', async () => {

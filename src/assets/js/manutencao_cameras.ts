@@ -368,6 +368,9 @@ import { bindAppReady } from './utils/app-ready';
       statusSelect.value = statusToSet;
     }
     (document.querySelector('#formManutencaoCamera button[type="submit"]') as HTMLElement).textContent = 'Finalizar Ordem de Serviço';
+    // Selecionar uma OS (nova) reexibe o submit e recolhe o Finalizar pos-os.
+    document.getElementById('btnSalvarManutencao')?.classList.remove('d-none');
+    document.getElementById('btnFinalizarManutencao')?.classList.add('d-none');
     // O formulario fica abaixo das tabelas: rola ate ele para a camera
     // selecionada automaticamente ficar visivel.
     document.getElementById('formManutencaoCamera')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
@@ -482,7 +485,8 @@ import { bindAppReady } from './utils/app-ready';
     (document.getElementById('formManutencaoCamera') as HTMLFormElement).reset();
     (document.getElementById('data_hora') as HTMLInputElement).value = toDateTimeLocalNow();
     (document.querySelector('#formManutencaoCamera button[type="submit"]') as HTMLElement).textContent = 'Registrar Manutenção';
-    (document.getElementById('btnSalvarManutencao') as HTMLButtonElement).disabled = false;
+    const btnSalvarLimpar = document.getElementById('btnSalvarManutencao') as HTMLButtonElement | null;
+    if (btnSalvarLimpar) { btnSalvarLimpar.disabled = false; btnSalvarLimpar.classList.remove('d-none'); }
     const btnFinalizar = document.getElementById('btnFinalizarManutencao');
     if (btnFinalizar) btnFinalizar.classList.add('d-none');
     const secaoAnexos = document.getElementById('secaoAnexosManutencao');
@@ -806,6 +810,7 @@ import { bindAppReady } from './utils/app-ready';
 
     const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.getAttribute('content') || (window as any).CSRF_TOKEN || '';
 
+    let osFinalizada = false;
     try {
       button.disabled = true;
       button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Salvando...';
@@ -821,6 +826,10 @@ import { bindAppReady } from './utils/app-ready';
       if (!result.success) throw new Error(result.error || 'Falha ao registrar manutenção.');
 
       showMessage('success', result.message || 'Manutenção registrada com sucesso.');
+      // Apos finalizar, o submit sai de cena: clicar nele de novo reenviaria
+      // a finalizacao e o servidor rejeitaria (OS ja realizada). Resta o
+      // botao Finalizar, que limpa o formulario ao concluir as fotos.
+      osFinalizada = true;
       const manutencaoId = (document.getElementById('os_id') as HTMLInputElement).value;
       if (manutencaoId) {
         const secao = document.getElementById('secaoAnexosManutencao');
@@ -841,7 +850,11 @@ import { bindAppReady } from './utils/app-ready';
       handleApiError(error, 'Erro ao registrar manutenção.');
     } finally {
       button.disabled = false;
-      button.innerHTML = '<i class="fas fa-save me-1"></i>Registrar Manutenção';
+      if (osFinalizada) {
+        button.classList.add('d-none');
+      } else {
+        button.innerHTML = '<i class="fas fa-save me-1"></i>Registrar Manutenção';
+      }
     }
   }
 

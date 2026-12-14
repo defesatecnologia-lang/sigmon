@@ -464,6 +464,7 @@ import { bindAppReady } from './utils/app-ready';
 
     const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.getAttribute('content') || (window as any).CSRF_TOKEN || '';
 
+    let osFinalizada = false;
     try {
       btn.disabled = true;
       showLoading('Finalizando ordem de serviço...');
@@ -490,7 +491,10 @@ import { bindAppReady } from './utils/app-ready';
           secao.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       }
-      document.getElementById('btnSalvarManutencao')!.setAttribute('disabled', 'true');
+      // Apos finalizar, o submit sai de cena: clicar nele de novo reenviaria
+      // a finalizacao e o servidor rejeitaria (OS ja realizada). Resta o
+      // botao Finalizar, que limpa o formulario ao concluir as fotos.
+      osFinalizada = true;
       document.getElementById('btnFinalizarManutencao')?.classList.remove('d-none');
       state.alarmeSelecionada = '';
       state.historicoPage = 1;
@@ -499,6 +503,7 @@ import { bindAppReady } from './utils/app-ready';
       handleApiError(error, 'Erro ao salvar manutenção.');
     } finally {
       btn.disabled = false;
+      if (osFinalizada) btn.classList.add('d-none');
       hideLoading();
     }
   }
@@ -517,7 +522,8 @@ import { bindAppReady } from './utils/app-ready';
     (document.getElementById('formManutencaoAlarme') as HTMLFormElement).reset();
     (document.getElementById('data_hora') as HTMLInputElement).value = toDateTimeLocalNow();
     (document.querySelector('#formManutencaoAlarme button[type="submit"]') as HTMLElement).textContent = 'Registrar Manutenção';
-    (document.getElementById('btnSalvarManutencao') as HTMLButtonElement).disabled = false;
+    const btnSalvarLimpar = document.getElementById('btnSalvarManutencao') as HTMLButtonElement | null;
+    if (btnSalvarLimpar) { btnSalvarLimpar.disabled = false; btnSalvarLimpar.classList.remove('d-none'); }
     document.getElementById('btnFinalizarManutencao')?.classList.add('d-none');
     const secaoAnexos = document.getElementById('secaoAnexosManutencao');
     if (secaoAnexos) {
@@ -572,6 +578,9 @@ import { bindAppReady } from './utils/app-ready';
     }
     clearMessage();
     (document.querySelector('#formManutencaoAlarme button[type="submit"]') as HTMLElement).textContent = 'Finalizar Ordem de Serviço';
+    // Selecionar uma OS (nova) reexibe o submit e recolhe o Finalizar pos-os.
+    document.getElementById('btnSalvarManutencao')?.classList.remove('d-none');
+    document.getElementById('btnFinalizarManutencao')?.classList.add('d-none');
     // O formulario fica abaixo das tabelas: rola ate ele para o alarme
     // selecionado automaticamente ficar visivel.
     document.getElementById('formManutencaoAlarme')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
