@@ -362,6 +362,8 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
     expect(html).toContain('portrait');
     expect(html).toContain('break-inside: avoid');
     expect(html).toContain('OS-9');
+    expect(html).toContain('Guarda Municipal de Londrina');
+    expect(html).toContain('tela_fundo-640.webp');
     expect(html).toContain('http://x/img_md.jpg');
     expect(html).not.toContain('Sem fotos anexadas');
   });
