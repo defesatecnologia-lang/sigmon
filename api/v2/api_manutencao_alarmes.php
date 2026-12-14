@@ -99,6 +99,10 @@ try {
             $svc->startOs($input, $usuarioId);
             $bumpCacheVersion();
             ApiResponse::success(['message' => 'Ordem de serviço em execução.']);
+        } elseif ($action === 'return_os') {
+            $svc->returnOsToPending($input, $usuarioId);
+            $bumpCacheVersion();
+            ApiResponse::success(['message' => 'Ordem de serviço retornada para as ordens cadastradas.']);
         } elseif ($action === 'finalize_os') {
             $svc->finalizeOs($input, $usuarioId);
             $bumpCacheVersion();

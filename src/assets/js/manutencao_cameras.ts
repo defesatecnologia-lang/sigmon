@@ -313,9 +313,14 @@ import { bindAppReady } from './utils/app-ready';
         <td>${escapeHtml(toBrDate(item.data_hora || item.created_at))}</td>
         <td>${escapeHtml(item.problemas || '-')}</td>
         <td>
-          <button type="button" class="btn btn-sm btn-outline-success btn-finalizar-os" data-id="${escapeHtml(itemId)}">
-            <i class="fas fa-flag-checkered me-1"></i>Finalizar
-          </button>
+          <div class="d-flex gap-1 flex-wrap">
+            <button type="button" class="btn btn-sm btn-outline-success btn-finalizar-os" data-id="${escapeHtml(itemId)}">
+              <i class="fas fa-flag-checkered me-1"></i>Finalizar
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-warning btn-return-os" data-id="${escapeHtml(itemId)}" title="Retirar da execução e voltar para as ordens cadastradas">
+              <i class="fas fa-undo me-1"></i>Retornar
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -401,6 +406,62 @@ import { bindAppReady } from './utils/app-ready';
       await fetchDados({ force: true });
     } catch (error) {
       handleApiError(error, 'Erro ao iniciar execução da OS.');
+    }
+  }
+
+  // Retira a OS da execução e a devolve para as ordens cadastradas (pendentes),
+  // para um inicio de execucao feito por engano poder ser desfeito.
+  async function retornarExecucaoOs(osId: string) {
+    const ordem = state.executingOrders.find((item) => String(item.id || '') === osId);
+    if (!ordem) return;
+
+    clearMessage();
+    const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.getAttribute('content') || (window as any).CSRF_TOKEN || '';
+    const payload = {
+      action: 'return_os',
+      os_id: String(ordem.id || '').trim(),
+      equipamento_id: String(ordem.equipamento_id || '').trim()
+    };
+
+    try {
+      const response = await fetchWithTimeout(`${getApiBase()}api_manutencao_cameras`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken,
+          Accept: 'application/json'
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error('Falha ao retornar ordem de serviço.');
+      const result = await response.json() as ApiResponse<unknown>;
+      if (!result.success) throw new Error(result.error || 'Falha ao retornar ordem de serviço.');
+
+      if (state.currentOsId === osId) clearOrdemSelecao();
+      showMessage('success', result.message || 'Ordem de serviço retornada para as ordens cadastradas.');
+      await fetchDados({ force: true });
+    } catch (error) {
+      handleApiError(error, 'Erro ao retornar ordem de serviço.');
+    }
+  }
+
+  async function confirmarRetornoExecucaoOs(osId: string) {
+    const ordem = state.executingOrders.find((item) => String(item.id || '') === osId);
+    if (!ordem) return;
+
+    const numero = escapeHtml((ordem.numero_os as string) || `OS ${ordem.id}`);
+    const nome = escapeHtml((ordem.camera_nome as string) || '');
+    const executar = () => { void retornarExecucaoOs(osId); };
+
+    if (typeof window.showConfirm === 'function') {
+      window.showConfirm(
+        'Retornar OS para as cadastradas?',
+        `<p>Retirar a ordem <strong>${numero}</strong>${nome ? ' (' + nome + ')' : ''} da execução e devolvê-la para a lista de ordens cadastradas?</p>`,
+        'Sim, retornar'
+      ).then((confirmed: boolean) => { if (confirmed) executar(); });
+    } else {
+      executar();
     }
   }
 
@@ -976,6 +1037,12 @@ import { bindAppReady } from './utils/app-ready';
     const ordensExecutandoBody = document.getElementById('ordensExecutandoBody');
     if (ordensExecutandoBody) {
       ordensExecutandoBody.addEventListener('click', async (event) => {
+        const targetReturn = (event.target as HTMLElement).closest('.btn-return-os');
+        if (targetReturn) {
+          const idReturn = String(targetReturn.getAttribute('data-id') || '');
+          if (idReturn) await confirmarRetornoExecucaoOs(idReturn);
+          return;
+        }
         const target = (event.target as HTMLElement).closest('.btn-finalizar-os');
         if (!target) return;
         const id = String(target.getAttribute('data-id') || '');

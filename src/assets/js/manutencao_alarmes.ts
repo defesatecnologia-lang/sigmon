@@ -249,9 +249,14 @@ import { bindAppReady } from './utils/app-ready';
         <td>${escapeHtml(toBrDate(item.data_hora || item.created_at))}</td>
         <td>${escapeHtml(item.problemas || '-')}</td>
         <td>
-          <button type="button" class="btn btn-sm btn-outline-success btn-finalizar-os" data-id="${escapeHtml(itemId)}">
-            <i class="fas fa-flag-checkered me-1"></i>Finalizar
-          </button>
+          <div class="d-flex gap-1 flex-wrap">
+            <button type="button" class="btn btn-sm btn-outline-success btn-finalizar-os" data-id="${escapeHtml(itemId)}">
+              <i class="fas fa-flag-checkered me-1"></i>Finalizar
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-warning btn-return-os" data-id="${escapeHtml(itemId)}" title="Retirar da execução e voltar para as ordens cadastradas">
+              <i class="fas fa-undo me-1"></i>Retornar
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -262,6 +267,14 @@ import { bindAppReady } from './utils/app-ready';
         const id = String((button as HTMLElement).getAttribute('data-id') || '');
         if (!id) return;
         try { await selectOrdemServico(id); } catch (error) { showMessage('danger', 'Erro ao selecionar OS: ' + ((error as Error).message || 'erro desconhecido')); }
+      });
+    });
+
+    tbody.querySelectorAll('.btn-return-os').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const id = String((button as HTMLElement).getAttribute('data-id') || '');
+        if (!id) return;
+        await confirmarRetornoExecucaoOs(id);
       });
     });
   }
@@ -356,6 +369,52 @@ import { bindAppReady } from './utils/app-ready';
     } catch (error) {
       handleApiError(error, 'Erro ao iniciar execução da OS.');
     } finally { hideLoading(); }
+  }
+
+  // Retira a OS da execução e a devolve para as ordens cadastradas (pendentes),
+  // para um inicio de execucao feito por engano poder ser desfeito.
+  async function retornarExecucaoOs(osId: string) {
+    const ordem = state.executingOrders.find((item) => String(item.id || '') === osId);
+    if (!ordem) return;
+
+    clearMessage();
+    const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.getAttribute('content') || (window as any).CSRF_TOKEN || '';
+    const payload = { action: 'return_os', os_id: String(ordem.id || '').trim(), alarme_id: String(ordem.alarme_id || '').trim() };
+
+    try {
+      showLoading('Retornando ordem de serviço...');
+      const response = await fetchWithTimeout(`${getApiBase()}api_manutencao_alarmes`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token, Accept: 'application/json' },
+        credentials: 'same-origin', body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error('Erro ao retornar ordem de serviço.');
+      const result = await response.json() as ApiResponse<unknown>;
+      if (!result.success) throw new Error(result.error || 'Erro ao retornar ordem de serviço.');
+      if (state.currentOsId === osId) clearOrdemSelecao();
+      showMessage('success', 'Ordem de serviço retornada para as ordens cadastradas.');
+      await fetchDados({ force: true });
+    } catch (error) {
+      handleApiError(error, 'Erro ao retornar ordem de serviço.');
+    } finally { hideLoading(); }
+  }
+
+  async function confirmarRetornoExecucaoOs(osId: string) {
+    const ordem = state.executingOrders.find((item) => String(item.id || '') === osId);
+    if (!ordem) return;
+
+    const numero = escapeHtml((ordem.numero_os as string) || `OS ${ordem.id}`);
+    const nome = escapeHtml((ordem.alarme_nome as string) || '');
+    const executar = () => { void retornarExecucaoOs(osId); };
+
+    if (typeof window.showConfirm === 'function') {
+      window.showConfirm(
+        'Retornar OS para as cadastradas?',
+        `<p>Retirar a ordem <strong>${numero}</strong>${nome ? ' (' + nome + ')' : ''} da execução e devolvê-la para a lista de ordens cadastradas?</p>`,
+        'Sim, retornar'
+      ).then((confirmed: boolean) => { if (confirmed) executar(); });
+    } else {
+      executar();
+    }
   }
 
   async function salvarManutencao(event: Event) {

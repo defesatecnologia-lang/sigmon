@@ -210,6 +210,36 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
     expect(urls.some((u) => u.includes('nocache=1'))).toBe(true);
   });
 
+  it('retornar execucao confirma, envia return_os e recarrega ignorando cache', async () => {
+    await carregarPagina();
+    await recarregarDados();
+
+    const fetchMock = vi.fn(async (url: string, opts?: { method?: string; body?: string }) => {
+      if (opts?.method === 'POST') {
+        return { ok: true, json: async () => ({ success: true, data: { message: 'retornada' } }) };
+      }
+      return { ok: true, json: async () => payloadCompleto() };
+    });
+    (window as any).fetchWithTimeout = fetchMock;
+    (window as any).showConfirm = vi.fn().mockResolvedValue(true);
+
+    const btnRetornar = document.querySelector('.btn-return-os') as HTMLButtonElement | null;
+    expect(btnRetornar).toBeTruthy();
+    btnRetornar!.click();
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect((window as any).showConfirm).toHaveBeenCalled();
+    const posts = fetchMock.mock.calls.filter((c: unknown[]) => (c[1] as any)?.method === 'POST');
+    expect(posts.length).toBe(1);
+    const body = JSON.parse(String((posts[0][1] as any).body));
+    expect(body.action).toBe('return_os');
+    expect(body.os_id).toBe('9');
+    expect(body.alarme_id).toBe('7');
+
+    const urls = fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
+    expect(urls.some((u) => u.includes('nocache=1'))).toBe(true);
+  });
+
   it('limpar filtro limpa o select do alarme', async () => {
     await carregarPagina();
     await recarregarDados();
