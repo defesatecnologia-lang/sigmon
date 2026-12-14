@@ -292,6 +292,80 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
     expect(btnSalvar.textContent).toContain('Registrar Manutenção');
   });
 
+  it('relatorio PDF traz as fotos da OS em layout retrato com quebra de pagina', async () => {
+    await carregarPagina();
+
+    const escrito: string[] = [];
+    const fakeWin = {
+      document: {
+        open: vi.fn(),
+        write: vi.fn((html: string) => { escrito.push(html); }),
+        close: vi.fn(),
+      },
+      focus: vi.fn(),
+    };
+    vi.spyOn(window, 'open').mockReturnValue(fakeWin as any);
+
+    const payloadHistorico = {
+      success: true,
+      data: {
+        alarme: [],
+        procedimento_options: [],
+        status_options: [],
+        defaults: {},
+        pending_orders: [],
+        executing_orders: [],
+        historico: [
+          {
+            id: 9, numero_os: 'OS-9', alarme_id: 7, conta: '777', alarme_nome: 'ESCOLA Y',
+            ip: '10.0.0.7', local_servico: 'ESCOLA Y', endereco_servico: 'RUA Y, 7',
+            procedimento_nome: 'Reparo', status_nome: 'Operante', tecnico: 'Joao',
+            descricao: 'Servico realizado', pecas_previstas: 'Bateria', usuario_nome: 'Admin',
+            data_execucao: '2026-12-14 10:00:00', problemas: 'Nao arma',
+          },
+        ],
+        pagination: { total: 1, page: 1, total_pages: 1 },
+      },
+    };
+    const fetchMock = vi.fn(async (url: string) => {
+      const u = String(url);
+      if (u.includes('api_listar_anexos')) {
+        return {
+          ok: true,
+          json: async () => ({
+            success: true,
+            data: {
+              data: [
+                { id: 1, mime_type: 'image/jpeg', nome_original: 'foto.jpg', url: 'http://x/img.jpg', thumbnails: { small: null, medium: 'http://x/img_md.jpg' } },
+              ],
+              total: 1,
+            },
+          }),
+        };
+      }
+      return { ok: true, json: async () => payloadHistorico };
+    });
+    (window as any).fetchWithTimeout = fetchMock;
+
+    const busca = document.getElementById('filtroBuscaHistorico') as HTMLInputElement;
+    busca.value = 'x';
+    busca.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(500);
+
+    (document.getElementById('btnExportarPdfHistorico') as HTMLButtonElement).click();
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(fetchMock.mock.calls.some((c: unknown[]) => String(c[0]).includes('manutencao_alarme_id=9'))).toBe(true);
+    expect(escrito.length).toBe(1);
+    const html = escrito[0];
+    expect(html).toContain('@page');
+    expect(html).toContain('portrait');
+    expect(html).toContain('break-inside: avoid');
+    expect(html).toContain('OS-9');
+    expect(html).toContain('http://x/img_md.jpg');
+    expect(html).not.toContain('Sem fotos anexadas');
+  });
+
   it('limpar filtro limpa o select do alarme', async () => {
     await carregarPagina();
     await recarregarDados();
