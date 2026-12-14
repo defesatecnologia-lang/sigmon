@@ -46,6 +46,7 @@ try {
         'resumo' => $dados['resumo'],
         'pendencias_continuidade' => $dados['pendencias_continuidade'],
         'historico' => $dados['historico'],
+        'historico_mes' => $dados['historico_mes'] ?? substr($data, 0, 7),
         'os_disponiveis' => $service->listarOsDisponiveis($secretariaId),
     ]);
 } catch (Throwable $e) {

@@ -536,40 +536,82 @@ vite_page_js('relatorio-diario');
                 </div>
             </div>
 
-            <!-- Histórico -->
+            <!-- Histórico de turnos: fechamento mensal (só o mês do turno selecionado),
+                 últimos 3 visíveis e o restante recolhido -->
+            <?php
+            $mesesPtHistorico = [1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril', 5 => 'Maio', 6 => 'Junho', 7 => 'Julho', 8 => 'Agosto', 9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro'];
+            $tsHistorico = strtotime($dataSelecionada) ?: time();
+            $mesHistoricoLabel = trim(($mesesPtHistorico[(int)date('n', $tsHistorico)] ?? '') . ' de ' . date('Y', $tsHistorico));
+            $historicoVisivel = array_slice($historico, 0, RelatorioTurnoService::HISTORICO_VISIVEIS);
+            $historicoOculto = array_slice($historico, RelatorioTurnoService::HISTORICO_VISIVEIS);
+            // O turno selecionado fica sempre visível, mesmo fora dos 3 mais recentes.
+            foreach ($historicoOculto as $idxHistorico => $hOculto) {
+                if ($hOculto->data === $dataSelecionada && $hOculto->turno === $turnoSelecionado) {
+                    $historicoVisivel[] = $hOculto;
+                    array_splice($historicoOculto, $idxHistorico, 1);
+                    break;
+                }
+            }
+            $renderHistoricoItem = function ($h) use ($dataSelecionada, $turnoSelecionado) {
+                $link = '?page=relatorio_diario&data=' . urlencode($h->data) . '&turno=' . urlencode($h->turno);
+                $ativo = ($h->data === $dataSelecionada && $h->turno === $turnoSelecionado);
+                ob_start();
+                ?>
+                <a href="<?= $link ?>" class="list-group-item list-group-item-action <?= $ativo ? 'active' : '' ?>">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong><?= date('d/m/Y', strtotime($h->data)) ?></strong>
+                            <span class="badge bg-secondary ms-1"><?= htmlspecialchars($h->turno, ENT_QUOTES, 'UTF-8') ?></span>
+                            <div class="small text-muted">
+                                <?= htmlspecialchars($h->operador_nome ?? '', ENT_QUOTES, 'UTF-8') ?>
+                                — <?= (int)$h->total ?> ocorrência(s)
+                            </div>
+                        </div>
+                        <div class="text-end small">
+                            <div><span class="text-success"><?= (int)$h->resolvidos ?></span> resolvidos</div>
+                            <div><span class="text-warning"><?= (int)$h->pendentes ?></span> pendentes</div>
+                        </div>
+                    </div>
+                </a>
+                <?php
+                return (string)ob_get_clean();
+            };
+            ?>
             <div class="card shadow-sm mb-4">
-                <div class="card-header bg-light">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h5 class="mb-0"><i class="fas fa-history me-2"></i>Histórico de Turnos</h5>
+                    <span class="badge bg-secondary"><?= htmlspecialchars($mesHistoricoLabel, ENT_QUOTES, 'UTF-8') ?></span>
                 </div>
                 <div class="card-body p-0">
                     <?php if (empty($historico)): ?>
                     <div class="text-center py-4">
-                        <p class="text-muted mb-0">Nenhum relatório anterior.</p>
+                        <p class="text-muted mb-0">Nenhum turno registrado em <?= htmlspecialchars($mesHistoricoLabel, ENT_QUOTES, 'UTF-8') ?>.</p>
                     </div>
                     <?php else: ?>
                     <div class="list-group list-group-flush">
-                        <?php foreach ($historico as $h): ?>
-                        <?php
-                        $link = '?page=relatorio_diario&data=' . urlencode($h->data) . '&turno=' . urlencode($h->turno);
-                        $ativo = ($h->data === $dataSelecionada && $h->turno === $turnoSelecionado);
-                        ?>
-                        <a href="<?= $link ?>" class="list-group-item list-group-item-action <?= $ativo ? 'active' : '' ?>">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong><?= date('d/m/Y', strtotime($h->data)) ?></strong>
-                                    <span class="badge bg-secondary ms-1"><?= htmlspecialchars($h->turno, ENT_QUOTES, 'UTF-8') ?></span>
-                                    <div class="small text-muted">
-                                        <?= htmlspecialchars($h->operador_nome ?? '', ENT_QUOTES, 'UTF-8') ?>
-                                        — <?= (int)$h->total ?> ocorrência(s)
-                                    </div>
-                                </div>
-                                <div class="text-end small">
-                                    <div><span class="text-success"><?= (int)$h->resolvidos ?></span> resolvidos</div>
-                                    <div><span class="text-warning"><?= (int)$h->pendentes ?></span> pendentes</div>
-                                </div>
-                            </div>
-                        </a>
+                        <?php foreach ($historicoVisivel as $h): ?>
+                        <?= $renderHistoricoItem($h) ?>
                         <?php endforeach; ?>
+                    </div>
+                    <?php if (!empty($historicoOculto)): ?>
+                    <button type="button" id="btnHistoricoTurnos" class="btn btn-link btn-sm w-100 text-decoration-none py-2 historico-toggle border-top"
+                            data-bs-toggle="collapse" data-bs-target="#historicoTurnosAnteriores"
+                            aria-expanded="false" aria-controls="historicoTurnosAnteriores"
+                            data-texto-recolhido="Ver <?= count($historicoOculto) ?> turno(s) anterior(es) deste mês"
+                            data-texto-expandido="Ocultar turnos anteriores deste mês">
+                        <i class="fas fa-chevron-down me-1 historico-toggle-icon" aria-hidden="true"></i><span class="historico-toggle-texto">Ver <?= count($historicoOculto) ?> turno(s) anterior(es) deste mês</span>
+                    </button>
+                    <div class="collapse" id="historicoTurnosAnteriores">
+                        <div class="list-group list-group-flush border-top">
+                            <?php foreach ($historicoOculto as $h): ?>
+                            <?= $renderHistoricoItem($h) ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    <div class="px-3 py-2 border-top bg-light small text-muted">
+                        <?= count($historicoVisivel) ?> de <?= count($historico) ?> turno(s) em <?= htmlspecialchars($mesHistoricoLabel, ENT_QUOTES, 'UTF-8') ?>.
+                        Para outros meses, use a busca por data acima.
                     </div>
                     <?php endif; ?>
                 </div>

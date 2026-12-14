@@ -14,3 +14,11 @@
 .usuario-anotacoes-card .list-group-item {
     border-color: rgba(0, 0, 0, 0.06);
 }
+
+.relatorio-diario-page .historico-toggle .historico-toggle-icon {
+    transition: transform 0.2s ease;
+}
+
+.relatorio-diario-page .historico-toggle.historico-expandido .historico-toggle-icon {
+    transform: rotate(180deg);
+}
