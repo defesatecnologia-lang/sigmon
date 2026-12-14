@@ -729,6 +729,7 @@ import { bindAppReady } from './utils/app-ready';
 
     // CSP herdado da janela-mãe: o <style> precisa da nonce atual
     const cspNonce = (document.querySelector('script[nonce]') as HTMLScriptElement | null)?.nonce || '';
+    const logoUrl = (window.BASE_URL || '/') + 'images/tela_fundo-640.webp';
     const reportHtml = `<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -738,8 +739,11 @@ import { bindAppReady } from './utils/app-ready';
     @page { size: A4 portrait; margin: 12mm; }
     * { box-sizing: border-box; }
     body { font-family: Arial, sans-serif; font-size: 11px; color: #222222; margin: 0; }
-    h1 { font-size: 17px; margin: 0 0 4px; }
-    .meta { color: #555555; margin-bottom: 14px; }
+    h1 { font-size: 14px; margin: 2px 0; color: #333333; }
+    .meta { color: #555555; }
+    .cabecalho { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #1f3a5f; padding-bottom: 10px; margin-bottom: 16px; }
+    .cabecalho .logo { height: 52px; width: auto; }
+    .cabecalho .orgao { font-size: 18px; font-weight: bold; color: #1f3a5f; }
     .os-bloco { border: 1px solid #bbbbbb; border-radius: 6px; padding: 10px 12px 12px; margin-bottom: 14px; break-inside: avoid; page-break-inside: avoid; }
     .os-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 2px solid #333333; padding-bottom: 6px; margin-bottom: 8px; }
     .os-numero { font-size: 15px; font-weight: bold; }
@@ -756,8 +760,14 @@ import { bindAppReady } from './utils/app-ready';
   </style>
 </head>
 <body>
-  <h1>Relatório de Manutenção de Câmeras</h1>
-  <div class="meta">Gerado em: ${escapeHtml(new Date().toLocaleString('pt-BR'))} | Total: ${rows.length} OS</div>
+  <div class="cabecalho">
+    <img class="logo" src="${escapeHtml(logoUrl)}" alt="">
+    <div>
+      <div class="orgao">Guarda Municipal de Londrina</div>
+      <h1>Relatório de Manutenção de Câmeras</h1>
+      <div class="meta">Gerado em: ${escapeHtml(new Date().toLocaleString('pt-BR'))} | Total: ${rows.length} OS</div>
+    </div>
+  </div>
   ${blocos.join('')}
   <script>window.onload=function(){window.print();};<\/script>
 </body>

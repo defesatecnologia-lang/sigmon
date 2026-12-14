@@ -1046,6 +1046,13 @@ footer .footer-logo:hover {
     transition: background-color .2s, border-color .2s;
     border: 2px dashed #ccc;
     border-radius: .5rem;
+    /* Icone/textos centralizados na area de upload (a classe text-center
+       do markup nem sempre vencia heranças de pagina). */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
 }
 .anexos-dropzone:hover,
 .anexos-dropzone.anexos-dragover {
