@@ -166,14 +166,23 @@ try {
         $stats['alarmes_em_analise'] = (int)($result['data'][0]->em_analise ?? 0);
     }
 
+    // Ultimas manutencoes: cameras E alarmes na mesma lista (antes so lia
+    // equipamentos_manutencoes e nenhuma OS de alarme aparecia no widget).
+    // Duas consultas (LIMIT 5 cada) mescladas aqui — UNION entre as tabelas
+    // quebra com "Illegal mix of collations" nas colunas de texto. O front
+    // usa camera_nome para os dois (alarme: local da central) e serie_mac
+    // = conta do alarme; tipo/os_status_id identificam origem e situacao.
     $result = $db->query("
         SELECT
             COALESCE(l.nome, CONCAT('EQUIPAMENTO ', e.id)) as camera_nome,
             e.numero_serie as serie_mac,
-            m.descricao,
+            COALESCE(NULLIF(m.descricao, ''), m.problemas) as descricao,
             m.data_hora,
             sec.nome as tecnico_responsavel,
-            s.nome as status
+            s.nome as status,
+            'camera' AS tipo,
+            m.equipamento_id AS equipamento_id,
+            m.os_status_id AS os_status_id
         FROM equipamentos_manutencoes m
         JOIN equipamentos e ON m.equipamento_id = e.id
         LEFT JOIN secretarias sec ON m.secretaria_id = sec.id
@@ -183,7 +192,32 @@ try {
         ORDER BY m.data_hora DESC
         LIMIT 5
     ", $equipParams);
-    $manutencoes = $result['status'] === 'success' ? $result['data'] : [];
+    $manutencoesCamera = $result['status'] === 'success' ? $result['data'] : [];
+
+    $result = $db->query("
+        SELECT
+            COALESCE(ca.local, CONCAT('ALARME ', ca.id)) as camera_nome,
+            CAST(ca.conta AS CHAR) as serie_mac,
+            COALESCE(NULLIF(am.descricao, ''), am.problemas) as descricao,
+            am.data_hora,
+            u.nome as tecnico_responsavel,
+            COALESCE(sa.nome, ca.status) as status,
+            'alarme' AS tipo,
+            ca.id AS equipamento_id,
+            am.os_status_id AS os_status_id
+        FROM alarmes_manutencoes am
+        JOIN central_alarmes ca ON ca.id = am.alarme_id
+        LEFT JOIN usuarios u ON u.id = COALESCE(am.executado_por, am.created_by)
+        LEFT JOIN status sa ON ca.status_id = sa.id
+        WHERE ca.deleted_at IS NULL$alarmScope
+        ORDER BY am.data_hora DESC
+        LIMIT 5
+    ", $alarmParams);
+    $manutencoesAlarme = $result['status'] === 'success' ? $result['data'] : [];
+
+    $manutencoes = array_merge($manutencoesCamera, $manutencoesAlarme);
+    usort($manutencoes, fn($a, $b) => strcmp((string)($b->data_hora ?? ''), (string)($a->data_hora ?? '')));
+    $manutencoes = array_slice($manutencoes, 0, 5);
 
     $result = $db->query("
         SELECT

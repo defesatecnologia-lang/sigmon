@@ -464,6 +464,7 @@ import { bindAppReady } from './utils/app-ready';
 
     const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.getAttribute('content') || (window as any).CSRF_TOKEN || '';
 
+    let osFinalizada = false;
     try {
       btn.disabled = true;
       showLoading('Finalizando ordem de serviço...');
@@ -490,7 +491,10 @@ import { bindAppReady } from './utils/app-ready';
           secao.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       }
-      document.getElementById('btnSalvarManutencao')!.setAttribute('disabled', 'true');
+      // Apos finalizar, o submit sai de cena: clicar nele de novo reenviaria
+      // a finalizacao e o servidor rejeitaria (OS ja realizada). Resta o
+      // botao Finalizar, que limpa o formulario ao concluir as fotos.
+      osFinalizada = true;
       document.getElementById('btnFinalizarManutencao')?.classList.remove('d-none');
       state.alarmeSelecionada = '';
       state.historicoPage = 1;
@@ -499,6 +503,7 @@ import { bindAppReady } from './utils/app-ready';
       handleApiError(error, 'Erro ao salvar manutenção.');
     } finally {
       btn.disabled = false;
+      if (osFinalizada) btn.classList.add('d-none');
       hideLoading();
     }
   }
@@ -517,7 +522,8 @@ import { bindAppReady } from './utils/app-ready';
     (document.getElementById('formManutencaoAlarme') as HTMLFormElement).reset();
     (document.getElementById('data_hora') as HTMLInputElement).value = toDateTimeLocalNow();
     (document.querySelector('#formManutencaoAlarme button[type="submit"]') as HTMLElement).textContent = 'Registrar Manutenção';
-    (document.getElementById('btnSalvarManutencao') as HTMLButtonElement).disabled = false;
+    const btnSalvarLimpar = document.getElementById('btnSalvarManutencao') as HTMLButtonElement | null;
+    if (btnSalvarLimpar) { btnSalvarLimpar.disabled = false; btnSalvarLimpar.classList.remove('d-none'); }
     document.getElementById('btnFinalizarManutencao')?.classList.add('d-none');
     const secaoAnexos = document.getElementById('secaoAnexosManutencao');
     if (secaoAnexos) {
@@ -572,6 +578,9 @@ import { bindAppReady } from './utils/app-ready';
     }
     clearMessage();
     (document.querySelector('#formManutencaoAlarme button[type="submit"]') as HTMLElement).textContent = 'Finalizar Ordem de Serviço';
+    // Selecionar uma OS (nova) reexibe o submit e recolhe o Finalizar pos-os.
+    document.getElementById('btnSalvarManutencao')?.classList.remove('d-none');
+    document.getElementById('btnFinalizarManutencao')?.classList.add('d-none');
     // O formulario fica abaixo das tabelas: rola ate ele para o alarme
     // selecionado automaticamente ficar visivel.
     document.getElementById('formManutencaoAlarme')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
@@ -800,27 +809,72 @@ import { bindAppReady } from './utils/app-ready';
     showMessage('success', 'Exportação CSV iniciada.');
   }
 
+  async function buscarAnexosRelatorio(manutencaoId: unknown): Promise<Array<Record<string, unknown>>> {
+    try {
+      const response = await fetchWithTimeout(`${getApiBase()}api_listar_anexos&manutencao_alarme_id=${encodeURIComponent(String(manutencaoId || ''))}`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store'
+      });
+      if (!response.ok) return [];
+      const res = await response.json() as ApiResponse<unknown>;
+      if (!res.success) return [];
+      const dados = (res as any).data;
+      const lista = Array.isArray(dados) ? dados : (dados && Array.isArray(dados.data) ? dados.data : []);
+      return lista as Array<Record<string, unknown>>;
+    } catch {
+      return [];
+    }
+  }
+
   async function exportarPdfHistorico() {
     let rows = getSelectedOrAllHistoricoRows();
     if (!rows) rows = await fetchHistoricoCompleto();
     if (rows.length === 0) { showMessage('warning', 'Não há dados no histórico para exportar.'); return; }
 
-    const htmlRows = rows.map((item) => `
-      <tr>
-        <td>${escapeHtml(toBrDate(item.data_execucao || item.data_hora || item.created_at))}</td>
-        <td>${escapeHtml(item.numero_os || '-')}</td>
-        <td>${escapeHtml((item.conta as string) || (item.alarme_nome as string) || '-')}</td>
-        <td>${escapeHtml(item.ip || '-')}</td>
-        <td>${escapeHtml(item.local_servico || '-')}</td>
-        <td>${escapeHtml(item.endereco_servico || '-')}</td>
-        <td>${escapeHtml(item.procedimento_nome || '-')}</td>
-        <td>${escapeHtml(item.status_nome || '-')}</td>
-        <td>${escapeHtml(item.tecnico || '-')}</td>
-        <td>${escapeHtml(item.descricao || '-')}</td>
-        <td>${escapeHtml(item.pecas_previstas || '-')}</td>
-        <td>${escapeHtml(item.usuario_nome || 'Sistema')}</td>
-      </tr>
-    `).join('');
+    // Abre a janela na hora (gesto do usuario) e busca as fotos em seguida.
+    const win = window.open('', '_blank');
+    if (!win) { showMessage('warning', 'Permita pop-ups para gerar o relatório.'); return; }
+
+    showLoading('Buscando fotos anexadas...');
+    const blocos: string[] = [];
+    try {
+      const campo = (rotulo: string, valor: unknown) => `<div class="campo"><span class="rotulo">${rotulo}</span>${escapeHtml(valor || '-')}</div>`;
+      for (const item of rows) {
+        const anexos = await buscarAnexosRelatorio(item.id);
+        const fotos = anexos.filter((a) => String(a.mime_type || '').indexOf('image/') === 0);
+        const documentos = anexos.filter((a) => String(a.mime_type || '').indexOf('image/') !== 0);
+        const fotosHtml = fotos.length
+          ? `<div class="fotos">${fotos.map((a) => `<figure><img src="${escapeHtml(String((a.thumbnails as any)?.medium || a.url || ''))}" alt="${escapeHtml(String(a.nome_original || ''))}"><figcaption>${escapeHtml(String(a.nome_original || ''))}</figcaption></figure>`).join('')}</div>`
+          : '';
+        const docsHtml = documentos.length
+          ? `<div class="docs"><span class="rotulo">Anexos</span>${documentos.map((a) => escapeHtml(String(a.nome_original || 'arquivo'))).join(' · ')}</div>`
+          : '';
+        const semAnexoHtml = !fotos.length && !documentos.length
+          ? '<div class="sem-foto">Sem fotos anexadas a esta OS.</div>'
+          : '';
+        blocos.push(`
+          <section class="os-bloco">
+            <div class="os-head">
+              <span class="os-numero">${escapeHtml(item.numero_os || ('OS ' + (item.id || '-')))}</span>
+              <span class="os-data">${escapeHtml(toBrDate(item.data_execucao || item.data_hora || item.created_at))} · ${escapeHtml(item.status_nome || '-')}</span>
+            </div>
+            <div class="campos">
+              ${campo('Alarme', (item.conta as string) || (item.alarme_nome as string))}
+              ${campo('IP', item.ip)}
+              ${campo('Local', item.local_servico)}
+              ${campo('Endereço', item.endereco_servico)}
+              ${campo('Procedimento', item.procedimento_nome)}
+              ${campo('Técnico', item.tecnico)}
+              ${campo('Usuário', item.usuario_nome || 'Sistema')}
+            </div>
+            ${item.problemas ? `<div class="texto-longo"><span class="rotulo">Problemas relatados</span>${escapeHtml(item.problemas as string)}</div>` : ''}
+            <div class="texto-longo"><span class="rotulo">Descrição do serviço</span>${escapeHtml(item.descricao || '-')}</div>
+            <div class="texto-longo"><span class="rotulo">Peças</span>${escapeHtml(item.pecas_previstas || '-')}</div>
+            ${fotosHtml}${docsHtml}${semAnexoHtml}
+          </section>`);
+      }
+    } finally {
+      hideLoading();
+    }
 
     // CSP herdado da janela-mãe: o <style> precisa da nonce atual
     const cspNonce = (document.querySelector('script[nonce]') as HTMLScriptElement | null)?.nonce || '';
@@ -830,37 +884,36 @@ import { bindAppReady } from './utils/app-ready';
   <meta charset="UTF-8">
   <title>Relatório Manutenção Alarmes</title>
   <style nonce="${cspNonce}">
-    body { font-family: Arial, sans-serif; font-size: 12px; margin: 24px; }
-    h1 { margin: 0 0 8px; font-size: 18px; }
-    .meta { margin-bottom: 16px; color: #444; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border: 1px solid #ccc; padding: 6px; vertical-align: top; }
-    th { background: #f1f1f1; text-align: left; }
-    @media print { body { margin: 8mm; } }
+    @page { size: A4 portrait; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; font-size: 11px; color: #222222; margin: 0; }
+    h1 { font-size: 17px; margin: 0 0 4px; }
+    .meta { color: #555555; margin-bottom: 14px; }
+    .os-bloco { border: 1px solid #bbbbbb; border-radius: 6px; padding: 10px 12px 12px; margin-bottom: 14px; break-inside: avoid; page-break-inside: avoid; }
+    .os-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 2px solid #333333; padding-bottom: 6px; margin-bottom: 8px; }
+    .os-numero { font-size: 15px; font-weight: bold; }
+    .os-data { color: #555555; white-space: nowrap; }
+    .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 18px; }
+    .rotulo { display: block; font-size: 9px; font-weight: bold; text-transform: uppercase; color: #666666; }
+    .texto-longo { margin-top: 8px; }
+    .fotos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .fotos figure { margin: 0; text-align: center; }
+    .fotos img { width: 170px; height: 128px; object-fit: cover; border: 1px solid #cccccc; }
+    .fotos figcaption { font-size: 9px; color: #555555; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+    .docs { margin-top: 8px; font-size: 10px; color: #444444; }
+    .sem-foto { color: #888888; font-style: italic; margin-top: 8px; }
   </style>
 </head>
 <body>
   <h1>Relatório de Manutenção de Alarmes</h1>
-  <div class="meta">Gerado em: ${escapeHtml(new Date().toLocaleString('pt-BR'))} | Total: ${rows.length}</div>
-  <table>
-    <thead>
-      <tr>
-        <th>Data/Hora</th><th>OS</th><th>Alarme</th><th>IP</th>
-        <th>Local</th><th>Endereço</th><th>Procedimento</th>
-        <th>Status</th><th>Técnico</th><th>Descrição</th><th>Peças</th><th>Usuário</th>
-      </tr>
-    </thead>
-    <tbody>${htmlRows}</tbody>
-  </table>
+  <div class="meta">Gerado em: ${escapeHtml(new Date().toLocaleString('pt-BR'))} | Total: ${rows.length} OS</div>
+  ${blocos.join('')}
+  <script>window.onload=function(){window.print();};<\/script>
 </body>
 </html>`;
 
-    const win = window.open('', '_blank');
-    if (!win) { showMessage('warning', 'Permita pop-ups para gerar o relatório.'); return; }
     win.document.write(reportHtml);
     win.document.close();
-    win.focus();
-    win.print();
     showMessage('success', 'Relatório gerado com sucesso.');
   }
 

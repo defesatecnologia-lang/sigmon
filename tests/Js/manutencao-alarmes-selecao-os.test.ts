@@ -41,17 +41,17 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
         <button type="button" id="btnLimparSelecaoOs"></button>
       </div>
       <form id="formManutencaoAlarme" novalidate>
-        <input type="hidden" id="os_id">
+        <input type="hidden" id="os_id" name="os_id">
         <select id="equipamento_id" name="equipamento_id"><option value="">Selecione um alarme...</option></select>
-        <input type="datetime-local" id="data_hora">
-        <select id="procedimento_id"><option value="">Selecione...</option></select>
-        <select id="status_id"><option value="">Manter status atual</option></select>
-        <input type="text" id="tecnico">
-        <input type="text" id="numero_os">
-        <input type="text" id="local_servico">
-        <input type="text" id="endereco_servico">
-        <textarea id="descricao"></textarea>
-        <textarea id="pecas_previstas"></textarea>
+        <input type="datetime-local" id="data_hora" name="data_hora">
+        <select id="procedimento_id" name="procedimento_id"><option value="">Selecione...</option></select>
+        <select id="status_id" name="status_id"><option value="">Manter status atual</option></select>
+        <input type="text" id="tecnico" name="tecnico">
+        <input type="text" id="numero_os" name="numero_os">
+        <input type="text" id="local_servico" name="local_servico">
+        <input type="text" id="endereco_servico" name="endereco_servico">
+        <textarea id="descricao" name="descricao"></textarea>
+        <textarea id="pecas_previstas" name="pecas_previstas"></textarea>
         <button type="submit" id="btnSalvarManutencao"></button>
         <button type="button" id="btnFinalizarManutencao" class="d-none"></button>
         <button type="button" id="btnLimparFormulario"></button>
@@ -256,6 +256,114 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
 
     const urls = fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
     expect(urls.some((u) => u.includes('nocache=1'))).toBe(true);
+  });
+
+  it('apos finalizar, submit some e so resta o botao Finalizar (limpar volta ao form)', async () => {
+    await carregarPagina();
+    await recarregarDados();
+    (document.querySelector('.btn-finalizar-os') as HTMLButtonElement).click();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(getSelect().value).toBe('7');
+
+    (window as any).fetchWithTimeout = vi.fn(async (url: string, opts?: { method?: string }) => {
+      if (opts?.method === 'POST') {
+        return { ok: true, json: async () => ({ success: true, data: { message: 'ok' } }) };
+      }
+      return { ok: true, json: async () => payloadCompleto() };
+    });
+
+    (document.getElementById('descricao') as HTMLTextAreaElement).value = 'Servico realizado no alarme.';
+    const form = document.getElementById('formManutencaoAlarme') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await vi.advanceTimersByTimeAsync(500);
+
+    const btnSalvar = document.getElementById('btnSalvarManutencao') as HTMLButtonElement;
+    const btnFinalizar = document.getElementById('btnFinalizarManutencao') as HTMLButtonElement;
+    // Regressao: o finally reabilitava o submit e ele ficava visivel junto do
+    // Finalizar; clicar nele reenviava a finalizacao e o servidor rejeitava.
+    expect(btnSalvar.classList.contains('d-none')).toBe(true);
+    expect(btnFinalizar.classList.contains('d-none')).toBe(false);
+
+    btnFinalizar.click();
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(btnSalvar.classList.contains('d-none')).toBe(false);
+    expect(btnFinalizar.classList.contains('d-none')).toBe(true);
+    expect(btnSalvar.textContent).toContain('Registrar Manutenção');
+  });
+
+  it('relatorio PDF traz as fotos da OS em layout retrato com quebra de pagina', async () => {
+    await carregarPagina();
+
+    const escrito: string[] = [];
+    const fakeWin = {
+      document: {
+        open: vi.fn(),
+        write: vi.fn((html: string) => { escrito.push(html); }),
+        close: vi.fn(),
+      },
+      focus: vi.fn(),
+    };
+    vi.spyOn(window, 'open').mockReturnValue(fakeWin as any);
+
+    const payloadHistorico = {
+      success: true,
+      data: {
+        alarme: [],
+        procedimento_options: [],
+        status_options: [],
+        defaults: {},
+        pending_orders: [],
+        executing_orders: [],
+        historico: [
+          {
+            id: 9, numero_os: 'OS-9', alarme_id: 7, conta: '777', alarme_nome: 'ESCOLA Y',
+            ip: '10.0.0.7', local_servico: 'ESCOLA Y', endereco_servico: 'RUA Y, 7',
+            procedimento_nome: 'Reparo', status_nome: 'Operante', tecnico: 'Joao',
+            descricao: 'Servico realizado', pecas_previstas: 'Bateria', usuario_nome: 'Admin',
+            data_execucao: '2026-12-14 10:00:00', problemas: 'Nao arma',
+          },
+        ],
+        pagination: { total: 1, page: 1, total_pages: 1 },
+      },
+    };
+    const fetchMock = vi.fn(async (url: string) => {
+      const u = String(url);
+      if (u.includes('api_listar_anexos')) {
+        return {
+          ok: true,
+          json: async () => ({
+            success: true,
+            data: {
+              data: [
+                { id: 1, mime_type: 'image/jpeg', nome_original: 'foto.jpg', url: 'http://x/img.jpg', thumbnails: { small: null, medium: 'http://x/img_md.jpg' } },
+              ],
+              total: 1,
+            },
+          }),
+        };
+      }
+      return { ok: true, json: async () => payloadHistorico };
+    });
+    (window as any).fetchWithTimeout = fetchMock;
+
+    const busca = document.getElementById('filtroBuscaHistorico') as HTMLInputElement;
+    busca.value = 'x';
+    busca.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(500);
+
+    (document.getElementById('btnExportarPdfHistorico') as HTMLButtonElement).click();
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(fetchMock.mock.calls.some((c: unknown[]) => String(c[0]).includes('manutencao_alarme_id=9'))).toBe(true);
+    expect(escrito.length).toBe(1);
+    const html = escrito[0];
+    expect(html).toContain('@page');
+    expect(html).toContain('portrait');
+    expect(html).toContain('break-inside: avoid');
+    expect(html).toContain('OS-9');
+    expect(html).toContain('http://x/img_md.jpg');
+    expect(html).not.toContain('Sem fotos anexadas');
   });
 
   it('limpar filtro limpa o select do alarme', async () => {
