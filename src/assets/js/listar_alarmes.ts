@@ -1,5 +1,6 @@
 import { bindAppReady } from './utils/app-ready';
 import { escapeHtml } from './utils/html';
+import { getStatusBadgeClass } from './utils/status-badge';
 
 (function() {
 'use strict';
@@ -147,18 +148,6 @@ function formatarData(dataString: string): string {
     if (!dataString) return '';
     const data = new Date(dataString);
     return data.toLocaleDateString('pt-BR') + ' ' + data.toLocaleTimeString('pt-BR');
-}
-
-function getStatusBadgeClass(statusNome: string): string {
-    const s = statusNome ? statusNome.toLowerCase() : '';
-    if (s.includes('ativo') || s.includes('operante')) {
-        return 'bg-success';
-    } else if (s.includes('inativo') || s.includes('desligado')) {
-        return 'bg-danger';
-    } else if (s.includes('manutencao') || s.includes('manutenção')) {
-        return 'bg-warning';
-    }
-    return 'bg-secondary';
 }
 
 function aplicarFiltros(): void {
