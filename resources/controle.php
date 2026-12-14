@@ -81,9 +81,12 @@ if ($isCamera) {
         ? ' AND EXISTS (SELECT 1 FROM locais l_sec WHERE l_sec.alarme_conta = ca.conta AND l_sec.secretaria_id = :secretaria_id AND l_sec.deleted_at IS NULL)'
         : '';
 
+    // "Resolvidos hoje" = OS finalizadas hoje: a data da execução
+    // (data_execucao, gravada na finalização), nao a da abertura
+    // (data_hora) — mesmo COALESCE do historico de manutencao.
     $result = db()->query("
         SELECT
-            SUM(CASE WHEN m.os_status_id = 3 AND DATE(m.data_hora) = CURDATE() THEN 1 ELSE 0 END) AS resolvidos,
+            SUM(CASE WHEN m.os_status_id = 3 AND DATE(COALESCE(m.data_execucao, m.data_hora)) = CURDATE() THEN 1 ELSE 0 END) AS resolvidos,
             SUM(CASE WHEN m.os_status_id IN (1, 2) THEN 1 ELSE 0 END) AS em_analise
         FROM alarmes_manutencoes m
         JOIN central_alarmes ca ON ca.id = m.alarme_id

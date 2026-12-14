@@ -162,7 +162,7 @@ class ChartManager {
 
     updateAlarmStatusChart(alarmStatusData: Array<Record<string, unknown>>): void {
         if (!Array.isArray(alarmStatusData)) return;
-        let total = 0, funcionando = 0, parada = 0, semAlarme = 0;
+        let total = 0, funcionando = 0, parada = 0, semAlarme = 0, outros = 0;
         alarmStatusData.forEach(item => {
             const qty = Number(item.quantidade || 0);
             total += qty;
@@ -170,11 +170,15 @@ class ChartManager {
             if (s === 'ATIVO' || s === 'FUNCIONANDO') {
                 funcionando += qty;
             } else if (s === 'INATIVO' || s === 'PARADO' || s === 'PARADA' || s === 'DESATIVADO' || s === 'DESATIVADA') {
+                // Mesma lista do card "Parados" (resources/controle.php):
+                // so esses status contam como parada/parado.
                 parada += qty;
             } else if (s === '' || s === 'SEM STATUS' || s === 'NULL') {
                 semAlarme += qty;
             } else {
-                parada += qty;
+                // DESLIGADO/MANUTENCAO/PENDENTE/REMOVIDA etc.: nao sao
+                // "parados" pelo card, mas entram no total do grafico.
+                outros += qty;
             }
         });
         if (total === 0) {
@@ -219,6 +223,7 @@ class ChartManager {
         if (funcionando > 0) { labels.push('Funcionando'); dataValues.push(funcionando); colors.push('#27ae60'); }
         if (parada > 0) { labels.push('Parada'); dataValues.push(parada); colors.push('#e74c3c'); }
         if (semAlarme > 0) { labels.push('Sem Alarme'); dataValues.push(semAlarme); colors.push('#95a5a6'); }
+        if (outros > 0) { labels.push('Outros'); dataValues.push(outros); colors.push('#f39c12'); }
         if (dataValues.length === 0) return;
         this.createChart('alarmChart', 'doughnut', {
             labels,

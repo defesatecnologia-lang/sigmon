@@ -148,13 +148,15 @@ try {
 
     // 1 varredura em alarmes_manutencoes para os 3 indicadores
     // (antes: COUNT DISTINCT atrasadas + SUM resolvidos/em_analise).
+    // "Resolvidos hoje" usa data_execucao (gravada na finalizacao),
+    // nao data_hora (abertura) — mesmo COALESCE do historico.
     $result = $db->query("
         SELECT
             COUNT(DISTINCT CASE
                 WHEN am.os_status_id IN (1, 2)
                  AND am.data_hora < DATE_SUB(NOW(), INTERVAL 7 DAY)
                 THEN am.alarme_id END) AS atrasadas,
-            SUM(CASE WHEN am.os_status_id = 3 AND DATE(am.data_hora) = CURDATE() THEN 1 ELSE 0 END) AS resolvidos,
+            SUM(CASE WHEN am.os_status_id = 3 AND DATE(COALESCE(am.data_execucao, am.data_hora)) = CURDATE() THEN 1 ELSE 0 END) AS resolvidos,
             SUM(CASE WHEN am.os_status_id IN (1, 2) THEN 1 ELSE 0 END) AS em_analise
         FROM alarmes_manutencoes am
         JOIN central_alarmes ca ON am.alarme_id = ca.id
