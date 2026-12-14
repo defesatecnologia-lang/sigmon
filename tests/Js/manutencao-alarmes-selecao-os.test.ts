@@ -96,11 +96,11 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
       success: true,
       data: {
         alarme: [
-          { id: 7, conta: 777, local: 'ESCOLA Y', endereco: 'RUA Y, 7', ip: '10.0.0.7' },
-          { id: 8, conta: 888, local: 'ESCOLA Z', endereco: 'RUA Z, 8', ip: '10.0.0.8' },
+          { id: 7, conta: 777, local: 'ESCOLA Y', endereco: 'RUA Y, 7', ip: '10.0.0.7', status_id: 3 },
+          { id: 8, conta: 888, local: 'ESCOLA Z', endereco: 'RUA Z, 8', ip: '10.0.0.8', status_id: 2 },
         ],
         procedimento_options: [{ id: 1, nome: 'Reparo' }],
-        status_options: [{ id: 2, nome: 'Operante' }],
+        status_options: [{ id: 2, nome: 'Operante' }, { id: 3, nome: 'DESATIVADA' }],
         defaults: {},
         pending_orders: [],
         executing_orders: [
@@ -171,6 +171,24 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
     await vi.advanceTimersByTimeAsync(500);
 
     expect(select.value).toBe('8');
+  });
+
+  it('selecionar o alarme na criacao carrega o status salvo dele', async () => {
+    await carregarPagina();
+    await recarregarDados();
+
+    const selAlarme = document.getElementById('equipamento_id_os') as HTMLSelectElement;
+    selAlarme.value = '7';
+    selAlarme.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(100);
+
+    const selStatus = document.getElementById('status_id_os') as HTMLSelectElement;
+    expect(selStatus.value).toBe('3');
+
+    selAlarme.value = '8';
+    selAlarme.dispatchEvent(new Event('change', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(selStatus.value).toBe('2');
   });
 
   it('iniciar execucao da OS recarrega as listas ignorando o cache do servidor', async () => {

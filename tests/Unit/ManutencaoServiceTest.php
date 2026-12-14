@@ -539,6 +539,78 @@ class ManutencaoServiceTest extends TestCase
         $this->assertMatchesRegularExpression('/^OS-\d{8}-000007$/', (string)($capturedParams[':numero_os'] ?? ''));
     }
 
+    public function testCreateOsAlarmesAtualizaStatusDiferenteNoCadastro(): void
+    {
+        $config = array_merge(
+            require __DIR__ . '/../../api/v2/manutencao_config_alarmes.php',
+            ['scope_verifier' => fn(): bool => true]
+        );
+        $updates = [];
+        $dbMock = $this->createMock(\database::class);
+        $dbMock->method('query')->willReturnCallback(
+            function (string $sql, array $params = []) use (&$updates) {
+                if (str_starts_with($sql, 'UPDATE central_alarmes')) {
+                    $updates[] = [$sql, $params];
+                    return ['status' => 'success', 'data' => []];
+                }
+                if (str_contains($sql, 'SELECT status_id FROM central_alarmes')) {
+                    return ['status' => 'success', 'data' => [(object)['status_id' => 1]]];
+                }
+                if (str_contains($sql, 'FROM central_alarmes')) {
+                    return ['status' => 'success', 'data' => [(object)['id' => 5]]];
+                }
+                return ['status' => 'success', 'data' => []];
+            }
+        );
+
+        $svc = new \App\Services\ManutencaoService($dbMock, $config);
+        $svc->createOs([
+            'alarme_id' => 5,
+            'problemas' => 'Alarme sem comunicação com a central.',
+            'numero_os' => 'OS-TESTE-1',
+            'status_id' => 2,
+        ], 3);
+
+        $this->assertCount(1, $updates);
+        $this->assertStringContainsString('status_id = :status_id', $updates[0][0]);
+        $this->assertSame(2, $updates[0][1][':status_id']);
+    }
+
+    public function testCreateOsAlarmesNaoAtualizaStatusQuandoJaEhOSalvo(): void
+    {
+        $config = array_merge(
+            require __DIR__ . '/../../api/v2/manutencao_config_alarmes.php',
+            ['scope_verifier' => fn(): bool => true]
+        );
+        $updates = [];
+        $dbMock = $this->createMock(\database::class);
+        $dbMock->method('query')->willReturnCallback(
+            function (string $sql, array $params = []) use (&$updates) {
+                if (str_starts_with($sql, 'UPDATE central_alarmes')) {
+                    $updates[] = $sql;
+                    return ['status' => 'success', 'data' => []];
+                }
+                if (str_contains($sql, 'SELECT status_id FROM central_alarmes')) {
+                    return ['status' => 'success', 'data' => [(object)['status_id' => 2]]];
+                }
+                if (str_contains($sql, 'FROM central_alarmes')) {
+                    return ['status' => 'success', 'data' => [(object)['id' => 5]]];
+                }
+                return ['status' => 'success', 'data' => []];
+            }
+        );
+
+        $svc = new \App\Services\ManutencaoService($dbMock, $config);
+        $svc->createOs([
+            'alarme_id' => 5,
+            'problemas' => 'Alarme sem comunicação com a central.',
+            'numero_os' => 'OS-TESTE-2',
+            'status_id' => 2,
+        ], 3);
+
+        $this->assertCount(0, $updates);
+    }
+
     public function testFinalizeOsGeneratesNumeroOsWhenExistingIsEmpty(): void
     {
         $capturedParams = [];
