@@ -49,6 +49,12 @@ class RelatorioTurnoService
         'Urgente',
     ];
 
+    /** Turnos mais recentes exibidos sem precisar expandir o histórico. */
+    public const HISTORICO_VISIVEIS = 3;
+
+    /** Máximo de turnos em um mês na escala 12x36 (2 turnos × 31 dias). */
+    public const HISTORICO_MAX_MENSAL = 62;
+
     public function __construct($db = null)
     {
         $this->db = $db ?? db();
@@ -130,10 +136,22 @@ class RelatorioTurnoService
 
     /**
      * Consulta um relatório com registros, resumo e passagem de turno.
+     *
+     * O histórico é sempre do mês da data consultada (fechamento mensal):
+     * ao virar o mês a lista recomeça, sem apagar meses anteriores — eles
+     * continuam acessíveis consultando uma data daquele mês.
      */
     public function consultarRelatorio(string $data, string $turno, ?int $secretariaId = null): array
     {
         $turno = $this->normalizarTurno($turno);
+
+        // Data inválida vinda da requisição não deve quebrar a consulta:
+        // nesse caso o fechamento mensal usa o mês do turno atual.
+        $referenciaHistorico = (preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) && strtotime($data) !== false)
+            ? $data
+            : null;
+        $intervaloMes = $this->intervaloMesReferencia($referenciaHistorico);
+        $historico = $this->getHistorico($secretariaId, self::HISTORICO_MAX_MENSAL, $intervaloMes['referencia']);
 
         $relatorio = $this->getRelatorio($data, $turno);
         if ($relatorio === null) {
@@ -142,7 +160,8 @@ class RelatorioTurnoService
                 'registros' => [],
                 'resumo'    => $this->resumoVazio(),
                 'pendencias_continuidade' => [],
-                'historico' => [],
+                'historico' => $historico,
+                'historico_mes' => $intervaloMes['mes'],
             ];
         }
 
@@ -154,7 +173,8 @@ class RelatorioTurnoService
             'registros' => $registros,
             'resumo'    => $resumo,
             'pendencias_continuidade' => $this->getPendenciasContinuidade((int)$relatorio->id, $secretariaId),
-            'historico' => $this->getHistorico($secretariaId),
+            'historico' => $historico,
+            'historico_mes' => $intervaloMes['mes'],
         ];
     }
 
@@ -258,12 +278,42 @@ class RelatorioTurnoService
     }
 
     /**
-     * Histórico dos relatórios (permanente). Navegação por data/turno.
+     * Intervalo [início, fim) do mês de uma data de referência.
+     *
+     * Sem referência (null), usa o mês do turno atual. É o fechamento
+     * mensal do histórico: turnos só são listados dentro do mesmo mês.
      */
-    public function getHistorico(?int $secretariaId = null, int $limite = 60): array
+    public function intervaloMesReferencia(?string $referenciaData = null): array
     {
-        $where = [];
-        $params = [];
+        if ($referenciaData !== null && trim($referenciaData) !== '') {
+            $this->validarData($referenciaData);
+            $referencia = new \DateTimeImmutable($referenciaData);
+        } else {
+            $referencia = new \DateTimeImmutable($this->turnoAtual()['data']);
+        }
+
+        $inicio = $referencia->modify('first day of this month');
+        $fimExclusivo = $inicio->modify('+1 month');
+
+        return [
+            'referencia' => $referencia->format('Y-m-d'),
+            'mes' => $referencia->format('Y-m'),
+            'inicio' => $inicio->format('Y-m-d'),
+            'fim_exclusivo' => $fimExclusivo->format('Y-m-d'),
+        ];
+    }
+
+    /**
+     * Histórico dos relatórios do mês de referência (permanente no banco,
+     * apenas particionado por mês na listagem). Ordenado do mais recente.
+     */
+    public function getHistorico(?int $secretariaId = null, int $limite = self::HISTORICO_MAX_MENSAL, ?string $referenciaData = null): array
+    {
+        $intervaloMes = $this->intervaloMesReferencia($referenciaData);
+        $limite = max(1, min($limite, self::HISTORICO_MAX_MENSAL));
+
+        $where = ['rt.data >= ? AND rt.data < ?'];
+        $params = [$intervaloMes['inicio'], $intervaloMes['fim_exclusivo']];
 
         if ($secretariaId !== null) {
             $where[] = 'EXISTS (

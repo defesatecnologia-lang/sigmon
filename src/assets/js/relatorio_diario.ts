@@ -94,6 +94,28 @@ import { escapeHtml } from './utils/html';
     });
   }
 
+  // Histórico de turnos: os últimos 3 ficam visíveis e o restante do mês
+  // fica recolhido em um collapse — aqui só trocamos o texto/ícone do botão.
+  function bindHistoricoTurnos() {
+    const btn = document.getElementById('btnHistoricoTurnos') as HTMLButtonElement | null;
+    const alvo = document.getElementById('historicoTurnosAnteriores');
+    if (!btn || !alvo) return;
+
+    const texto = btn.querySelector('.historico-toggle-texto');
+    const textoRecolhido = btn.dataset.textoRecolhido || '';
+    const textoExpandido = btn.dataset.textoExpandido || '';
+
+    alvo.addEventListener('shown.bs.collapse', () => {
+      if (texto && textoExpandido) texto.textContent = textoExpandido;
+      btn.classList.add('historico-expandido');
+    });
+
+    alvo.addEventListener('hidden.bs.collapse', () => {
+      if (texto && textoRecolhido) texto.textContent = textoRecolhido;
+      btn.classList.remove('historico-expandido');
+    });
+  }
+
   // (limpeza pós-salvar removida: situação geral/passagem agora preservam o texto salvo)
 
   function bindAnotacaoStatus() {
@@ -176,6 +198,7 @@ import { escapeHtml } from './utils/html';
     bindListaComHifen();
     bindAnotacaoStatus();
     bindAnotacaoEditar();
+    bindHistoricoTurnos();
     showSucessoToast();
   });
 })();
