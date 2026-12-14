@@ -19,7 +19,7 @@ return [
     'list_payload_key' => 'alarme',
     'list_cache_key' => null,
     'list_sql' => <<<'SQL'
-        SELECT a.id, a.conta, a.local, a.endereco, a.ip,
+        SELECT a.id, a.conta, a.status_id, a.local, a.endereco, a.ip,
                 COALESCE(s.nome, a.status) AS status, m.nome AS modelo_central
         FROM central_alarmes a
         LEFT JOIN status s ON a.status_id = s.id
@@ -205,6 +205,30 @@ return [
                 ':created_by' => $usuarioId,
             ],
         ];
+    },
+    // Na criacao da OS, o status escolhido no form ("Status do alarme") e
+    // aplicado no cadastro do alarme (central_alarmes), nao so na linha da OS.
+    // Sem mudanca em relacao ao salvo, nao escreve nada.
+    'create_extra' => function (\database $db, int $entityId, ?int $statusId, int $usuarioId): void {
+        if ($statusId === null || $statusId <= 0) {
+            return;
+        }
+        $atual = $db->query('SELECT status_id FROM central_alarmes WHERE id = :id', [':id' => $entityId]);
+        if (($atual['status'] ?? '') === 'success' && !empty($atual['data'])
+            && (int)($atual['data'][0]->status_id ?? 0) === $statusId) {
+            return;
+        }
+        $update = $db->query(
+            "UPDATE central_alarmes
+             SET status_id = :status_id,
+                 status = (SELECT nome FROM status WHERE id = :status_id_nome),
+                 data_atualizacao = CURRENT_TIMESTAMP
+             WHERE id = :id",
+            [':status_id' => $statusId, ':status_id_nome' => $statusId, ':id' => $entityId]
+        );
+        if (($update['status'] ?? '') !== 'success') {
+            throw new RuntimeException('Falha ao atualizar o status do alarme.');
+        }
     },
     'finalize_extra' => function (\database $db, int $entityId, int $osId, ?int $statusId, int $usuarioId, string $descricao): void {
         if ($statusId === null || $statusId <= 0) {

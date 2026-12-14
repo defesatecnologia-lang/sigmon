@@ -162,6 +162,24 @@ import { bindAppReady } from './utils/app-ready';
     }
   }
 
+  // Ao selecionar o alarme na criacao da OS, carrega o status salvo dele no
+  // banco para o select "Status do alarme" (garantindo as opcoes carregadas
+  // antes — sem isso o select ficava so com o placeholder em alguns casos).
+  async function aplicarStatusSalvoDoAlarme(alarmeId: string): Promise<void> {
+    const sel = document.getElementById('status_id_os') as HTMLSelectElement | null;
+    if (!alarmeId) {
+      if (sel) sel.value = '';
+      return;
+    }
+    const alarme = state.alarmeOptions.find((a) => String((a as any).equipamento_id || a.id) === alarmeId);
+    const statusSalvo = String((alarme as any)?.status_id || '');
+    if (!statusSalvo || !sel) return;
+    try { await ensureMaintenanceListsLoaded(); } catch { /* segue sem as listas */ }
+    if (Array.from(sel.options).some((option) => option.value === statusSalvo)) {
+      sel.value = statusSalvo;
+    }
+  }
+
   function renderAlarmes(alarmes: Array<Record<string, unknown>>, targetSelectIds: string[] | null = null) {
     state.alarmeOptions = Array.isArray(alarmes) ? alarmes : [];
     const selectIds = targetSelectIds || ['equipamento_id', 'equipamento_id_os'];
@@ -548,7 +566,7 @@ import { bindAppReady } from './utils/app-ready';
       window.setTimeout(() => { procedimentoSelect.classList.remove('auto-filled-highlight'); }, 1400);
     }
     const statusSelect = document.getElementById('status_id') as HTMLSelectElement | null;
-    const statusToSet = String((ordem as any).status_id || '');
+    const statusToSet = String((ordem as any).status_id || (alarme as any)?.status_id || '');
     if (statusSelect && statusToSet) {
       statusSelect.value = statusToSet;
     }
@@ -907,6 +925,7 @@ import { bindAppReady } from './utils/app-ready';
       const alarme = state.alarmeOptions.find((a) => String((a as any).equipamento_id || a.id) === id);
       (document.getElementById('local_servico_os') as HTMLInputElement).value = (alarme as any)?.local || '';
       (document.getElementById('endereco_servico_os') as HTMLInputElement).value = (alarme as any)?.endereco || '';
+      void aplicarStatusSalvoDoAlarme(id);
     });
 
     (document.getElementById('btnLimparOs') as HTMLButtonElement | null)?.addEventListener('click', () => {

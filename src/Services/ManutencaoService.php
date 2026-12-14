@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Api\RequestValidator;
 use App\Exception\ServiceException;
 use RuntimeException;
+use Throwable;
 
 /**
  * Serviço único de manutenção de câmeras e alarmes (R-001).
@@ -199,10 +200,29 @@ class ManutencaoService
         if (!is_callable($createInsert)) {
             throw ServiceException::internal('Configuração de inserção ausente.');
         }
-        [$insertSql, $insertParams] = $this->applyCreateInsert($createInsert, $payload, $entityData, $dataHora, $usuarioId, $entityId);
-        $insert = $this->db->query($insertSql, $insertParams);
-        if ($insert['status'] !== 'success') {
-            throw ServiceException::internal('Falha ao criar ordem de serviço.');
+        // Hook opcional pos-insert (ex.: alarmes atualiza o status do alarme
+        // na criacao da OS). Com hook, insert+extra rodam na mesma transacao.
+        $createExtra = $cfg['create_extra'] ?? null;
+        $statusId = max(0, (int)($payload['status_id'] ?? 0)) ?: null;
+        $usarTransacao = is_callable($createExtra);
+        if ($usarTransacao) {
+            $this->db->beginTransaction();
+        }
+        try {
+            [$insertSql, $insertParams] = $this->applyCreateInsert($createInsert, $payload, $entityData, $dataHora, $usuarioId, $entityId);
+            $insert = $this->db->query($insertSql, $insertParams);
+            if ($insert['status'] !== 'success') {
+                throw ServiceException::internal('Falha ao criar ordem de serviço.');
+            }
+            if ($usarTransacao) {
+                $createExtra($this->db, $entityId, $statusId, $usuarioId);
+                $this->db->commit();
+            }
+        } catch (Throwable $e) {
+            if ($usarTransacao && method_exists($this->db, 'inTransaction') && $this->db->inTransaction()) {
+                $this->db->rollback();
+            }
+            throw $e;
         }
 
         $this->invalidateEntityListCache();

@@ -172,6 +172,7 @@ try {
         SELECT
             a.id,
             a.conta,
+            a.status_id,
             COALESCE(s.nome, a.status) AS status,
             COALESCE(r.nome, rl.nome, a.regiao) AS regiao,
             COALESCE(l.nome, a.local) AS local,
