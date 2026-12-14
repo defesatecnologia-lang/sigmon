@@ -22,6 +22,11 @@ function generateThumbnails(string $originalPath, string $mime): array
     }
 
     $loader = $imageLoaders[$mime];
+    // GD sem suporte ao formato (ex.: sem --with-jpeg): a funcao nao existe
+    // e chama-la lancaria Error — apenas nao gera thumbnails.
+    if (!function_exists($loader)) {
+        return [];
+    }
     $src = @$loader($originalPath);
     if ($src === false) {
         return [];

@@ -22,6 +22,7 @@ class FileUploadValidationTest extends TestCase
      */
     private const ALLOWED_MIMES = [
         'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp',
+        'image/heic', 'image/heif', 'image/avif',
         'application/pdf',
         'application/msword',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -37,6 +38,9 @@ class FileUploadValidationTest extends TestCase
         'image/gif' => 'gif',
         'image/webp' => 'webp',
         'image/bmp' => 'bmp',
+        'image/heic' => 'heic',
+        'image/heif' => 'heif',
+        'image/avif' => 'avif',
         'application/pdf' => 'pdf',
         'application/msword' => 'doc',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',

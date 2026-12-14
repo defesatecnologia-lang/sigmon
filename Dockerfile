@@ -24,13 +24,18 @@ ARG DEBIAN_FRONTEND=noninteractive
 
 # apt-get upgrade aplica atualizacoes de seguranca dos pacotes ja presentes na
 # imagem base (ex.: linux-libc-dev), evitando CVEs abertos no Trivy image scan.
+# GD precisa de configure explicito com JPEG/WebP/FreeType — o padrao da
+# imagem php traz apenas PNG/GIF e o upload de fotos JPEG falhava com 500
+# (imagecreatefromjpeg/imagejpeg inexistentes).
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
-        git zip unzip curl libpng-dev libzip-dev libonig-dev \
+        git zip unzip curl libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype6-dev \
+        libzip-dev libonig-dev \
         libxml2-dev libcurl4-openssl-dev pkg-config libssl-dev \
         locales \
     && sed -i 's/# pt_BR.UTF-8/pt_BR.UTF-8/' /etc/locale.gen \
     && locale-gen pt_BR.UTF-8 \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install pdo_mysql mbstring zip gd xml curl \
     && pecl install redis && docker-php-ext-enable redis \
     && a2enmod rewrite deflate expires headers \
