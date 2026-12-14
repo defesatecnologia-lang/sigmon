@@ -336,6 +336,66 @@ class ManutencaoServiceTest extends TestCase
         }
     }
 
+    public function testReturnOsToPendingSuccess(): void
+    {
+        $queries = [];
+        $dbMock = $this->createMock(\database::class);
+        $dbMock->method('query')->willReturnCallback(function (string $sql) use (&$queries) {
+            $queries[] = $sql;
+            if (str_starts_with($sql, 'SELECT') && str_contains($sql, 'WHERE id = :id')) {
+                return ['status' => 'success', 'data' => [(object)['id' => 10, 'equipamento_id' => 5, 'os_status_id' => 2]]];
+            }
+            return ['status' => 'success', 'data' => []];
+        });
+
+        $svc = new \App\Services\ManutencaoService($dbMock, $this->camerasConfig());
+        $svc->returnOsToPending(['os_id' => 10, 'equipamento_id' => 5], 2);
+
+        $update = implode("\n", array_filter($queries, fn($sql) => str_starts_with($sql, 'UPDATE')));
+        $this->assertStringContainsString('UPDATE equipamentos_manutencoes', $update);
+        $this->assertStringContainsString('os_status_id = 1', $update);
+    }
+
+    public function testReturnOsToPendingRejectsNonExecutingStatus(): void
+    {
+        $dbMock = $this->createMock(\database::class);
+        $dbMock->method('query')->willReturnCallback(function (string $sql) {
+            if (str_starts_with($sql, 'SELECT') && str_contains($sql, 'WHERE id = :id')) {
+                return ['status' => 'success', 'data' => [(object)['id' => 10, 'equipamento_id' => 5, 'os_status_id' => 1]]];
+            }
+            return ['status' => 'success', 'data' => []];
+        });
+
+        $svc = new \App\Services\ManutencaoService($dbMock, $this->camerasConfig());
+
+        try {
+            $svc->returnOsToPending(['os_id' => 10, 'equipamento_id' => 5], 2);
+            $this->fail('Esperava ServiceException');
+        } catch (ServiceException $e) {
+            $this->assertSame('VALIDATION_ERROR', $e->getErrorCode());
+        }
+    }
+
+    public function testReturnOsToPendingRejectsWrongEntity(): void
+    {
+        $dbMock = $this->createMock(\database::class);
+        $dbMock->method('query')->willReturnCallback(function (string $sql) {
+            if (str_starts_with($sql, 'SELECT') && str_contains($sql, 'WHERE id = :id')) {
+                return ['status' => 'success', 'data' => [(object)['id' => 10, 'equipamento_id' => 99, 'os_status_id' => 2]]];
+            }
+            return ['status' => 'success', 'data' => []];
+        });
+
+        $svc = new \App\Services\ManutencaoService($dbMock, $this->camerasConfig());
+
+        try {
+            $svc->returnOsToPending(['os_id' => 10, 'equipamento_id' => 5], 2);
+            $this->fail('Esperava ServiceException');
+        } catch (ServiceException $e) {
+            $this->assertSame('VALIDATION_ERROR', $e->getErrorCode());
+        }
+    }
+
     public function testFinalizeOsSuccessCommitsAndRunsFinalizeExtra(): void
     {
         $extraCalls = 0;

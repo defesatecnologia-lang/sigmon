@@ -246,6 +246,44 @@ class ManutencaoService
     }
 
     /**
+     * Retorna uma ordem de serviço em execução de volta para as cadastradas
+     * (pendentes), desfazendo um início de execução feito por engano.
+     */
+    public function returnOsToPending(array $payload, int $usuarioId): void
+    {
+        $cfg = $this->cfg;
+        $osId = max(1, (int)($payload['os_id'] ?? 0));
+        $entityId = $this->entityId($payload);
+
+        if (!$osId || !$entityId) {
+            throw ServiceException::validation('ID da OS e ' . (string)($cfg['entity_title'] ?? '') . ' são obrigatórios.');
+        }
+
+        $this->verifyScope($entityId);
+
+        $osResult = $this->db->query($this->buildOsLookupSql(), [':id' => $osId]);
+        if ($osResult['status'] !== 'success' || empty($osResult['data'])) {
+            throw $this->notFoundException('ordem de serviço', $osId);
+        }
+        $osRecord = (array)$osResult['data'][0];
+        if ((int)($osRecord[(string)($cfg['entity_column'] ?? '')] ?? 0) !== $entityId) {
+            throw ServiceException::validation((string)($cfg['mismatch_message'] ?? ''));
+        }
+        if (($osRecord['os_status_id'] ?? 0) !== 2) {
+            throw ServiceException::validation('A ordem de serviço precisa estar em execução para retornar às cadastradas.');
+        }
+
+        $this->audit();
+
+        $update = $this->db->query($this->buildReturnUpdateSql(), [':id' => $osId]);
+        if ($update['status'] !== 'success') {
+            throw ServiceException::internal('Falha ao retornar a ordem de serviço para as cadastradas.');
+        }
+
+        $this->invalidateEntityListCache();
+    }
+
+    /**
      * Finaliza uma ordem de serviço em execução.
      */
     public function finalizeOs(array $payload, int $usuarioId): void
@@ -530,6 +568,12 @@ class ManutencaoService
     {
         return 'UPDATE ' . $this->cfg['table']
             . ' SET os_status_id = 2, updated_at = CURRENT_TIMESTAMP WHERE id = :id';
+    }
+
+    private function buildReturnUpdateSql(): string
+    {
+        return 'UPDATE ' . $this->cfg['table']
+            . ' SET os_status_id = 1, updated_at = CURRENT_TIMESTAMP WHERE id = :id';
     }
 
     private function buildFinalizeUpdateSql(): string

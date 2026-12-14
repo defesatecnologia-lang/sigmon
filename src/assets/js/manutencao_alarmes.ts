@@ -30,6 +30,8 @@ import { bindAppReady } from './utils/app-ready';
     currentPagination: {} as Record<string, unknown>,
     defaultProcedimentoId: '',
     _fetching: false,
+    _fetchQueued: false,
+    _fetchForce: false,
     _abortController: null as AbortController | null
   };
 
@@ -247,9 +249,14 @@ import { bindAppReady } from './utils/app-ready';
         <td>${escapeHtml(toBrDate(item.data_hora || item.created_at))}</td>
         <td>${escapeHtml(item.problemas || '-')}</td>
         <td>
-          <button type="button" class="btn btn-sm btn-outline-success btn-finalizar-os" data-id="${escapeHtml(itemId)}">
-            <i class="fas fa-flag-checkered me-1"></i>Finalizar
-          </button>
+          <div class="d-flex gap-1 flex-wrap">
+            <button type="button" class="btn btn-sm btn-outline-success btn-finalizar-os" data-id="${escapeHtml(itemId)}">
+              <i class="fas fa-flag-checkered me-1"></i>Finalizar
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-warning btn-return-os" data-id="${escapeHtml(itemId)}" title="Retirar da execução e voltar para as ordens cadastradas">
+              <i class="fas fa-undo me-1"></i>Retornar
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -260,6 +267,14 @@ import { bindAppReady } from './utils/app-ready';
         const id = String((button as HTMLElement).getAttribute('data-id') || '');
         if (!id) return;
         try { await selectOrdemServico(id); } catch (error) { showMessage('danger', 'Erro ao selecionar OS: ' + ((error as Error).message || 'erro desconhecido')); }
+      });
+    });
+
+    tbody.querySelectorAll('.btn-return-os').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const id = String((button as HTMLElement).getAttribute('data-id') || '');
+        if (!id) return;
+        await confirmarRetornoExecucaoOs(id);
       });
     });
   }
@@ -350,10 +365,56 @@ import { bindAppReady } from './utils/app-ready';
       const result = await response.json() as ApiResponse<unknown>;
       if (!result.success) throw new Error(result.error || 'Erro ao iniciar execução da OS.');
       showMessage('success', 'Ordem de serviço em execução.');
-      await fetchDados();
+      await fetchDados({ force: true });
     } catch (error) {
       handleApiError(error, 'Erro ao iniciar execução da OS.');
     } finally { hideLoading(); }
+  }
+
+  // Retira a OS da execução e a devolve para as ordens cadastradas (pendentes),
+  // para um inicio de execucao feito por engano poder ser desfeito.
+  async function retornarExecucaoOs(osId: string) {
+    const ordem = state.executingOrders.find((item) => String(item.id || '') === osId);
+    if (!ordem) return;
+
+    clearMessage();
+    const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.getAttribute('content') || (window as any).CSRF_TOKEN || '';
+    const payload = { action: 'return_os', os_id: String(ordem.id || '').trim(), alarme_id: String(ordem.alarme_id || '').trim() };
+
+    try {
+      showLoading('Retornando ordem de serviço...');
+      const response = await fetchWithTimeout(`${getApiBase()}api_manutencao_alarmes`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token, Accept: 'application/json' },
+        credentials: 'same-origin', body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error('Erro ao retornar ordem de serviço.');
+      const result = await response.json() as ApiResponse<unknown>;
+      if (!result.success) throw new Error(result.error || 'Erro ao retornar ordem de serviço.');
+      if (state.currentOsId === osId) clearOrdemSelecao();
+      showMessage('success', 'Ordem de serviço retornada para as ordens cadastradas.');
+      await fetchDados({ force: true });
+    } catch (error) {
+      handleApiError(error, 'Erro ao retornar ordem de serviço.');
+    } finally { hideLoading(); }
+  }
+
+  async function confirmarRetornoExecucaoOs(osId: string) {
+    const ordem = state.executingOrders.find((item) => String(item.id || '') === osId);
+    if (!ordem) return;
+
+    const numero = escapeHtml((ordem.numero_os as string) || `OS ${ordem.id}`);
+    const nome = escapeHtml((ordem.alarme_nome as string) || '');
+    const executar = () => { void retornarExecucaoOs(osId); };
+
+    if (typeof window.showConfirm === 'function') {
+      window.showConfirm(
+        'Retornar OS para as cadastradas?',
+        `<p>Retirar a ordem <strong>${numero}</strong>${nome ? ' (' + nome + ')' : ''} da execução e devolvê-la para a lista de ordens cadastradas?</p>`,
+        'Sim, retornar'
+      ).then((confirmed: boolean) => { if (confirmed) executar(); });
+    } else {
+      executar();
+    }
   }
 
   async function salvarManutencao(event: Event) {
@@ -415,7 +476,7 @@ import { bindAppReady } from './utils/app-ready';
       document.getElementById('btnFinalizarManutencao')?.classList.remove('d-none');
       state.alarmeSelecionada = '';
       state.historicoPage = 1;
-      await fetchDados();
+      await fetchDados({ force: true });
     } catch (error) {
       handleApiError(error, 'Erro ao salvar manutenção.');
     } finally {
@@ -573,14 +634,21 @@ import { bindAppReady } from './utils/app-ready';
       (document.getElementById('local_servico_os') as HTMLInputElement).value = '';
       (document.getElementById('endereco_servico_os') as HTMLInputElement).value = '';
       (document.getElementById('data_hora_os') as HTMLInputElement).value = toDateTimeLocalNow();
-      await fetchDados();
+      await fetchDados({ force: true });
     } catch (error) {
       handleApiError(error, 'Erro ao criar ordem de serviço.');
     } finally { btn.disabled = false; hideLoading(); }
   }
 
-  async function fetchDados() {
-    if (state._fetching) return;
+  async function fetchDados(options?: { force?: boolean }) {
+    if (state._fetching) {
+      // Recarga pedida durante outra em andamento (ex.: logo apos iniciar
+      // uma OS): agenda uma nova em vez de descartar — descartar deixava
+      // as listas desatualizadas (a OS nao saia das pendentes).
+      state._fetchQueued = true;
+      state._fetchForce = state._fetchForce || !!options?.force;
+      return;
+    }
     state._fetching = true;
     showLoading('Carregando dados...');
 
@@ -605,6 +673,9 @@ import { bindAppReady } from './utils/app-ready';
       params.set('sort_by', state.historicoSortBy);
       params.set('sort_dir', state.historicoSortDir);
       params.set('_t', String(Date.now()));
+      // Apos mutacoes (iniciar/finalizar/criar OS) o GET ignora o cache do
+      // servidor (30s), que voltaria com as listas de antes do POST.
+      if (options?.force) params.set('nocache', '1');
 
       const response = await fetchWithTimeout(`${getApiBase()}api_manutencao_alarmes&${params.toString()}`, {
         headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store',
@@ -637,7 +708,16 @@ import { bindAppReady } from './utils/app-ready';
     } catch (error) {
       errorHandler.handle(error, 'Failed to fetch data', 'error');
       throw error;
-    } finally { hideLoading(); state._fetching = false; }
+    } finally {
+      hideLoading();
+      state._fetching = false;
+      if (state._fetchQueued) {
+        const force = state._fetchForce;
+        state._fetchQueued = false;
+        state._fetchForce = false;
+        void fetchDados({ force });
+      }
+    }
   }
 
   function getSelectedOrAllHistoricoRows() {
