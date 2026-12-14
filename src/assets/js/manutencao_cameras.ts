@@ -23,6 +23,8 @@ import { bindAppReady } from './utils/app-ready';
     currentPagination: {} as Record<string, unknown>,
     defaultProcedimentoId: '',
     _fetching: false,
+    _fetchQueued: false,
+    _fetchForce: false,
     _abortController: null as AbortController | null
   };
 
@@ -396,7 +398,7 @@ import { bindAppReady } from './utils/app-ready';
 
       showMessage('success', result.message || 'Ordem de serviço em execução.');
       state.cameraSelecionada = '';
-      await fetchDados();
+      await fetchDados({ force: true });
     } catch (error) {
       handleApiError(error, 'Erro ao iniciar execução da OS.');
     }
@@ -435,8 +437,15 @@ import { bindAppReady } from './utils/app-ready';
     clearMessage();
   }
 
-  async function fetchDados() {
-    if (state._fetching) return;
+  async function fetchDados(options?: { force?: boolean }) {
+    if (state._fetching) {
+      // Recarga pedida durante outra em andamento (ex.: logo apos iniciar
+      // uma OS): agenda uma nova em vez de descartar — descartar deixava
+      // as listas desatualizadas (a OS nao saia das pendentes).
+      state._fetchQueued = true;
+      state._fetchForce = state._fetchForce || !!options?.force;
+      return;
+    }
     state._fetching = true;
 
     if (state._abortController) {
@@ -456,6 +465,9 @@ import { bindAppReady } from './utils/app-ready';
       params.set('sort_by', state.historicoSortBy);
       params.set('sort_dir', state.historicoSortDir);
       params.set('_t', String(Date.now()));
+      // Apos mutacoes (iniciar/finalizar/criar OS) o GET ignora cache do
+      // servidor, que voltaria com as listas de antes do POST.
+      if (options?.force) params.set('nocache', '1');
 
       const response = await fetchWithTimeout(`${getApiBase()}api_manutencao_cameras&${params.toString()}`, {
         headers: { Accept: 'application/json' },
@@ -494,6 +506,12 @@ import { bindAppReady } from './utils/app-ready';
       console.error(error);
     } finally {
       state._fetching = false;
+      if (state._fetchQueued) {
+        const force = state._fetchForce;
+        state._fetchQueued = false;
+        state._fetchForce = false;
+        void fetchDados({ force });
+      }
     }
   }
 
@@ -688,7 +706,7 @@ import { bindAppReady } from './utils/app-ready';
       (document.getElementById('data_hora_os') as HTMLInputElement).value = toDateTimeLocalNow();
       state.historicoPage = 1;
       state.cameraSelecionada = '';
-      await fetchDados();
+      await fetchDados({ force: true });
     } catch (error) {
       handleApiError(error, 'Erro ao cadastrar ordem de serviço.');
     } finally {
@@ -757,7 +775,7 @@ import { bindAppReady } from './utils/app-ready';
       document.getElementById('btnFinalizarManutencao')!.classList.remove('d-none');
       state.historicoPage = 1;
       state.cameraSelecionada = '';
-      await fetchDados();
+      await fetchDados({ force: true });
     } catch (error) {
       handleApiError(error, 'Erro ao registrar manutenção.');
     } finally {

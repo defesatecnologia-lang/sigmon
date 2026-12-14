@@ -173,6 +173,43 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
     expect(select.value).toBe('8');
   });
 
+  it('iniciar execucao da OS recarrega as listas ignorando o cache do servidor', async () => {
+    await carregarPagina();
+
+    const payloadPendente = payloadCompleto();
+    (payloadPendente.data as any).executing_orders = [];
+    (payloadPendente.data as any).pending_orders = [
+      {
+        id: 9, alarme_id: 7, alarme_nome: 'ESCOLA Y', numero_os: 'OS-9',
+        problemas: 'Central nao arma', ip: '10.0.0.7', conta: 777,
+      },
+    ];
+
+    const fetchMock = vi.fn(async (url: string, opts?: { method?: string }) => {
+      if (opts?.method === 'POST') {
+        return { ok: true, json: async () => ({ success: true, data: { message: 'ok' } }) };
+      }
+      return { ok: true, json: async () => payloadPendente };
+    });
+    (window as any).fetchWithTimeout = fetchMock;
+
+    const busca = document.getElementById('filtroBuscaHistorico') as HTMLInputElement;
+    busca.value = 'x';
+    busca.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(500);
+
+    const btnIniciar = document.querySelector('.btn-start-os') as HTMLButtonElement | null;
+    expect(btnIniciar).toBeTruthy();
+    btnIniciar!.click();
+    await vi.advanceTimersByTimeAsync(500);
+
+    const urls = fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
+    expect(urls.some((u) => u.includes('api_manutencao_alarmes'))).toBe(true);
+    // GET de recarga apos o POST start_os precisa vir com nocache=1, senao o
+    // servidor devolve as listas cacheadas (OS ainda pendente por ate 30s).
+    expect(urls.some((u) => u.includes('nocache=1'))).toBe(true);
+  });
+
   it('limpar filtro limpa o select do alarme', async () => {
     await carregarPagina();
     await recarregarDados();

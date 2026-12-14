@@ -29,8 +29,18 @@ try {
         $dataInicial = trim((string)($_GET['data_inicial'] ?? ''));
         $dataFinal = trim((string)($_GET['data_final'] ?? ''));
 
+        // Versao do cache: bumpada a cada mutacao (create/start/finalize OS)
+        // para que o GET seguinte nao sirva o payload de antes do POST (a OS
+        // recem-iniciada continuava aparecendo como pendente por ate 30s).
+        $cacheVersion = 1;
+        if (function_exists('apcu_fetch')) {
+            $versaoAtual = apcu_fetch('manut_alarmes:version');
+            $cacheVersion = $versaoAtual !== false ? (int)$versaoAtual : 1;
+        }
+
         $cacheKeyParts = [
             'manut_alarmes',
+            $cacheVersion,
             $alarmeId, $page, $perPage, $busca, $sortBy, $sortDir,
             $includeLists ? '1' : '0',
             $dataInicial, $dataFinal,
@@ -72,14 +82,26 @@ try {
             ApiResponse::error('UNAUTHORIZED', 'Usuário inválido.');
         }
 
+        // Invalida o cache do GET bumpando sua versao (ver $cacheVersion acima).
+        $bumpCacheVersion = function (): void {
+            if (!function_exists('apcu_fetch') || !function_exists('apcu_store')) {
+                return;
+            }
+            $atual = apcu_fetch('manut_alarmes:version');
+            apcu_store('manut_alarmes:version', ($atual !== false ? (int)$atual : 1) + 1, 0);
+        };
+
         if ($action === 'create_os') {
             $svc->createOs($input, $usuarioId);
+            $bumpCacheVersion();
             ApiResponse::created(['message' => 'Ordem de serviço cadastrada com sucesso.'], null);
         } elseif ($action === 'start_os') {
             $svc->startOs($input, $usuarioId);
+            $bumpCacheVersion();
             ApiResponse::success(['message' => 'Ordem de serviço em execução.']);
         } elseif ($action === 'finalize_os') {
             $svc->finalizeOs($input, $usuarioId);
+            $bumpCacheVersion();
             ApiResponse::success(['message' => 'Ordem de serviço marcada como realizada com sucesso.']);
         } else {
             ApiResponse::error('BAD_REQUEST', 'Ação da API não reconhecida.');
