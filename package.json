@@ -23,19 +23,19 @@
   "devDependencies": {
     "@fullhuman/postcss-purgecss": "^8.0.0",
     "@types/bootstrap": "^5.2.11",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitest/coverage-v8": "^4.1.12",
     "autoprefixer": "^10.7.1",
-    "cssnano": "^10.0.1",
+    "cssnano": "^10.1.1",
     "esbuild": "^0.28.1",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.2.0",
     "postcss": "^8.5.34",
     "rimraf": "^6.1.4",
     "sass": "^1.108.2",
-    "sass-embedded": "^1.108.2",
+    "sass-embedded": "^1.109.0",
     "typescript": "^5.8.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vite-plugin-compression": "^0.5.1",
     "vitest": "^4.1.12"
   },
@@ -43,8 +43,8 @@
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.9",
-    "chart.js": "^4.6.2",
-    "js-yaml": "^5.5.0"
+    "chart.js": "^4.6.3",
+    "js-yaml": "^5.6.0"
   },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,
