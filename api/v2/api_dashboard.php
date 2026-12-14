@@ -141,7 +141,9 @@ try {
         if ($resolvedNome === 'ATIVO' || $resolvedNome === 'FUNCIONANDO') {
             $stats['alarmes_manutencao'] += $qtd;
             $stats['alarmes_funcionando'] += $qtd;
-        } elseif (in_array($resolvedNome, ['INATIVO', 'PARADO', 'PARADA', 'DESATIVADO', 'DESATIVADA'], true)) {
+        } elseif (in_array($resolvedNome, ['PARADO', 'PARADA'], true)) {
+            // "Parados" = somente status PARADO/PARADA, mesma regra do
+            // card em resources/controle.php.
             $stats['alarmes_parados'] += $qtd;
         }
     }

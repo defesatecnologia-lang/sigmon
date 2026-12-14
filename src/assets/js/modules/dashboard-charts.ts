@@ -169,15 +169,15 @@ class ChartManager {
             const s = String(item.status || '').toUpperCase().trim();
             if (s === 'ATIVO' || s === 'FUNCIONANDO') {
                 funcionando += qty;
-            } else if (s === 'INATIVO' || s === 'PARADO' || s === 'PARADA' || s === 'DESATIVADO' || s === 'DESATIVADA') {
-                // Mesma lista do card "Parados" (resources/controle.php):
-                // so esses status contam como parada/parado.
+            } else if (s === 'PARADO' || s === 'PARADA') {
+                // Mesma regra do card "Parados" (resources/controle.php):
+                // somente PARADO/PARADA contam como parada/parado.
                 parada += qty;
             } else if (s === '' || s === 'SEM STATUS' || s === 'NULL') {
                 semAlarme += qty;
             } else {
-                // DESLIGADO/MANUTENCAO/PENDENTE/REMOVIDA etc.: nao sao
-                // "parados" pelo card, mas entram no total do grafico.
+                // INATIVO/DESATIVADO/DESATIVADA/DESLIGADO/MANUTENCAO etc.:
+                // nao sao "parados" pelo card, mas entram no total.
                 outros += qty;
             }
         });

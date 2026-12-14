@@ -14,10 +14,12 @@ describe('grafico de status de alarmes (home)', () => {
     manager.updateAlarmStatusChart([
       { status: 'ATIVO', quantidade: 10 },
       { status: 'FUNCIONANDO', quantidade: 5 },
+      // Somente PARADO/PARADA contam como "parados" (regra do card).
+      { status: 'PARADA', quantidade: 1 },
+      { status: 'PARADO', quantidade: 2 },
+      // Fora da regra do card: nao podem inflar a fatia "Parada".
       { status: 'INATIVO', quantidade: 3 },
       { status: 'DESATIVADA', quantidade: 2 },
-      { status: 'PARADA', quantidade: 1 },
-      // Fora da lista do card: nao podem inflar a fatia "Parada".
       { status: 'DESLIGADO', quantidade: 7 },
       { status: 'MANUTENCAO', quantidade: 4 },
       { status: 'PENDENTE', quantidade: 2 },
@@ -30,12 +32,12 @@ describe('grafico de status de alarmes (home)', () => {
 
     // Mesmos numeros dos cards Funcionando/Parados do controle de alarmes.
     expect(mapa['Funcionando']).toBe(15);
-    expect(mapa['Parada']).toBe(6);
+    expect(mapa['Parada']).toBe(3);
     expect(mapa['Sem Alarme']).toBe(6);
-    expect(mapa['Outros']).toBe(13);
+    expect(mapa['Outros']).toBe(18);
 
     // O total central continua sendo a soma de todos os alarmes.
     const options = createChart.mock.calls[0][3];
-    expect(options.plugins.centerText.text).toBe('Total\n40');
+    expect(options.plugins.centerText.text).toBe('Total\n42');
   });
 });

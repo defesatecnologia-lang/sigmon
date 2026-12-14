@@ -72,7 +72,9 @@ if ($isCamera) {
         $status = strtoupper(trim((string)($row->status ?? '')));
         if ($status === 'ATIVO' || $status === 'FUNCIONANDO') {
             $statValues['funcionando'] += $quantidade;
-        } elseif ($status === 'INATIVO' || $status === 'PARADO' || $status === 'PARADA' || $status === 'DESATIVADO' || $status === 'DESATIVADA') {
+        } elseif ($status === 'PARADO' || $status === 'PARADA') {
+            // "Parados" = somente status PARADO/PARADA (nao somar
+            // INATIVO/DESATIVADO/DESATIVADA, que sao outros estados).
             $statValues['parados'] += $quantidade;
         }
     }
