@@ -44,7 +44,17 @@ import { bindAppReady } from './utils/app-ready';
     selectIds.forEach((selectId) => {
       const select = document.getElementById(selectId) as HTMLSelectElement | null;
       if (!select) return;
+      // Lista vazia nao apaga opcoes ja carregadas (mesma protecao aplicada
+      // aos selects de status/procedimento em fetchDados).
+      if (!options && select.options.length > 1) return;
+      // Preserva a selecao atual: reconstruir o innerHTML sem isso fazia
+      // qualquer fetchDados posterior apagar a camera vinda da OS selecionada
+      // (e tambem a selecao manual, disparada via change -> debounce).
+      const currentValue = select.value;
       select.innerHTML = '<option value="">Selecione uma câmera...</option>' + options;
+      if (currentValue && Array.from(select.options).some((option) => option.value === currentValue)) {
+        select.value = currentValue;
+      }
     });
   }
 
@@ -313,7 +323,9 @@ import { bindAppReady } from './utils/app-ready';
   async function selectOrdemServico(osId: string) {
     const ordem = state.executingOrders.find((item) => String(item.id || '') === osId);
     if (!ordem) return;
-    await ensureMaintenanceListsLoaded();
+    // Falha ao carregar procedimento/status nao pode impedir preencher a OS:
+    // a camera dela ja vem vinculada e deve ser selecionada automaticamente.
+    try { await ensureMaintenanceListsLoaded(); } catch { /* listas sao secundarias */ }
     state.currentOsId = osId;
     state.currentOsProblemas = (ordem.problemas as string) || '';
     state.currentOsNumeroOs = (ordem.numero_os as string) || '';
@@ -349,6 +361,9 @@ import { bindAppReady } from './utils/app-ready';
       statusSelect.value = statusToSet;
     }
     (document.querySelector('#formManutencaoCamera button[type="submit"]') as HTMLElement).textContent = 'Finalizar Ordem de Serviço';
+    // O formulario fica abaixo das tabelas: rola ate ele para a camera
+    // selecionada automaticamente ficar visivel.
+    document.getElementById('formManutencaoCamera')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   }
 
   async function iniciarExecucaoOs(osId: string) {
@@ -824,6 +839,8 @@ import { bindAppReady } from './utils/app-ready';
 
     (document.getElementById('btnLimparFiltroHistorico') as HTMLButtonElement | null)?.addEventListener('click', async () => {
       state.cameraSelecionada = '';
+      const selLimpar = document.getElementById('equipamento_id') as HTMLSelectElement | null;
+      if (selLimpar) selLimpar.value = '';
       state.historicoBusca = '';
       state.dataInicial = '';
       state.dataFinal = '';

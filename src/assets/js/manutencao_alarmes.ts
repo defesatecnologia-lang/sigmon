@@ -176,7 +176,17 @@ import { bindAppReady } from './utils/app-ready';
     selectIds.forEach((selectId) => {
       const select = document.getElementById(selectId) as HTMLSelectElement | null;
       if (!select) return;
+      // Lista vazia nao apaga opcoes ja carregadas (mesma protecao aplicada
+      // aos selects de status/procedimento em fetchDados).
+      if (!options && select.options.length > 1) return;
+      // Preserva a selecao atual: reconstruir o innerHTML sem isso fazia
+      // qualquer fetchDados posterior apagar o alarme vindo da OS selecionada
+      // (e tambem a selecao manual, disparada via change -> debounce).
+      const currentValue = select.value;
       select.innerHTML = '<option value="">Selecione um alarme...</option>' + options;
+      if (currentValue && Array.from(select.options).some((option) => option.value === currentValue)) {
+        select.value = currentValue;
+      }
     });
   }
 
@@ -446,7 +456,9 @@ import { bindAppReady } from './utils/app-ready';
   async function selectOrdemServico(osId: string) {
     const ordem = state.executingOrders.find((item) => String(item.id || '') === osId);
     if (!ordem) return;
-    await ensureMaintenanceListsLoaded();
+    // Falha ao carregar procedimento/status nao pode impedir preencher a OS:
+    // o alarme dela ja vem vinculado e deve ser selecionado automaticamente.
+    try { await ensureMaintenanceListsLoaded(); } catch { /* listas sao secundarias */ }
     state.currentOsId = osId;
     state.currentOsProblemas = (ordem.problemas as string) || '';
     state.currentOsNumeroOs = (ordem.numero_os as string) || '';
@@ -481,6 +493,9 @@ import { bindAppReady } from './utils/app-ready';
     }
     clearMessage();
     (document.querySelector('#formManutencaoAlarme button[type="submit"]') as HTMLElement).textContent = 'Finalizar Ordem de Serviço';
+    // O formulario fica abaixo das tabelas: rola ate ele para o alarme
+    // selecionado automaticamente ficar visivel.
+    document.getElementById('formManutencaoAlarme')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   }
 
   async function ensureMaintenanceListsLoaded(force = false) {
@@ -788,6 +803,8 @@ import { bindAppReady } from './utils/app-ready';
 
     (document.getElementById('btnLimparFiltroHistorico') as HTMLButtonElement | null)?.addEventListener('click', () => {
       state.alarmeSelecionada = '';
+      const selLimpar = document.getElementById('equipamento_id') as HTMLSelectElement | null;
+      if (selLimpar) selLimpar.value = '';
       state.historicoBusca = '';
       state.dataInicial = '';
       state.dataFinal = '';
