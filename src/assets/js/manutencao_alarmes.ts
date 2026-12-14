@@ -226,7 +226,7 @@ import { bindAppReady } from './utils/app-ready';
       <tr>
         <td>${escapeHtml(item.numero_os || '-')}</td>
         <td>${escapeHtml((item.alarme_nome as string) || `ID ${item.alarme_id || '-'}`)}</td>
-        <td>${escapeHtml(item.ip || '-')}</td>
+        <td>${escapeHtml(item.status_nome || '-')}</td>
         <td>${escapeHtml(toBrDate(item.data_hora || item.created_at))}</td>
         <td>${escapeHtml(item.problemas || '-')}</td>
         <td>
@@ -263,7 +263,7 @@ import { bindAppReady } from './utils/app-ready';
       <tr>
         <td>${escapeHtml(item.numero_os || '-')}</td>
         <td>${escapeHtml((item.alarme_nome as string) || `ID ${item.alarme_id || '-'}`)}</td>
-        <td>${escapeHtml(item.ip || '-')}</td>
+        <td>${escapeHtml(item.status_nome || '-')}</td>
         <td>${escapeHtml(toBrDate(item.data_hora || item.created_at))}</td>
         <td>${escapeHtml(item.problemas || '-')}</td>
         <td>

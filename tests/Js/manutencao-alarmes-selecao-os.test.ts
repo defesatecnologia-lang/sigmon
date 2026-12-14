@@ -108,6 +108,7 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
             id: 9, alarme_id: 7, alarme_nome: 'ESCOLA Y', numero_os: 'OS-9',
             problemas: 'Central nao arma', local_servico: 'ESCOLA Y',
             endereco_servico: 'RUA Y, 7', procedimento_id: '', status_id: '',
+            ip: '10.0.0.7', status_nome: 'MANUTENCAO',
           },
         ],
         historico: [],
@@ -366,6 +367,15 @@ describe('Manutencao de alarmes — selecao automatica do alarme da OS', () => {
     expect(html).toContain('tela_fundo-640.webp');
     expect(html).toContain('http://x/img_md.jpg');
     expect(html).not.toContain('Sem fotos anexadas');
+  });
+
+  it('ordens em execucao mostram o Status no lugar do IP', async () => {
+    await carregarPagina();
+    await recarregarDados();
+
+    const corpo = document.getElementById('ordensExecutandoBody') as HTMLElement;
+    expect(corpo.textContent).toContain('MANUTENCAO');
+    expect(corpo.textContent).not.toContain('10.0.0.7');
   });
 
   it('limpar filtro limpa o select do alarme', async () => {

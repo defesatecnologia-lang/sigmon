@@ -102,7 +102,7 @@ requererAcesso('user');
                         <tr>
                             <th>OS</th>
                             <th>Alarme</th>
-                            <th>IP</th>
+                            <th>Status</th>
                             <th>Data de abertura</th>
                             <th>Problemas</th>
                             <th>Ações</th>
@@ -129,7 +129,7 @@ requererAcesso('user');
                         <tr>
                             <th>OS</th>
                             <th>Alarme</th>
-                            <th>IP</th>
+                            <th>Status</th>
                             <th>Data de abertura</th>
                             <th>Problemas</th>
                             <th>Ações</th>

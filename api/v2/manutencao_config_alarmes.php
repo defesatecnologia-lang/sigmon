@@ -31,10 +31,13 @@ return [
         SELECT
             m.id, m.alarme_id, m.numero_os, m.problemas, m.data_hora, m.created_at,
             COALESCE(a.local, CONCAT('ALARME ', a.id)) AS alarme_nome,
-            a.ip, a.conta, u.nome AS usuario_nome
+            a.ip, a.conta, u.nome AS usuario_nome,
+            COALESCE(s.nome, sa.nome, a.status) AS status_nome
         FROM alarmes_manutencoes m
         INNER JOIN central_alarmes a ON a.id = m.alarme_id
         LEFT JOIN usuarios u ON u.id = m.created_by
+        LEFT JOIN status s ON s.id = m.status_id
+        LEFT JOIN status sa ON sa.id = a.status_id
         WHERE m.os_status_id = 1 {{where}}
         ORDER BY m.created_at DESC
         LIMIT 200
@@ -44,10 +47,13 @@ return [
             m.id, m.alarme_id, m.procedimento_id, m.status_id, m.numero_os, m.problemas,
             m.data_hora, m.created_at,
             COALESCE(a.local, CONCAT('ALARME ', a.id)) AS alarme_nome,
-            a.ip, a.conta, u.nome AS usuario_nome
+            a.ip, a.conta, u.nome AS usuario_nome,
+            COALESCE(s.nome, sa.nome, a.status) AS status_nome
         FROM alarmes_manutencoes m
         INNER JOIN central_alarmes a ON a.id = m.alarme_id
         LEFT JOIN usuarios u ON u.id = m.created_by
+        LEFT JOIN status s ON s.id = m.status_id
+        LEFT JOIN status sa ON sa.id = a.status_id
         WHERE m.os_status_id = 2 {{where}}
         ORDER BY m.updated_at DESC, m.created_at DESC
         LIMIT 200
