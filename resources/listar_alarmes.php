@@ -72,6 +72,7 @@ $canEdit = isset($_SESSION['usuario']->nivel_acesso)
                                     <span class="badge bg-light text-dark" id="contadorAlarmes">0</span>
                                 </div>
                                 <div class="card-body">
+                                    <nav id="paginacaoAlarmesTop" class="mb-3" aria-label="Paginação superior dos alarmes"></nav>
                                     <div id="listaAlarmes">
                                         <div class="text-center text-muted py-4">
                                             <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>

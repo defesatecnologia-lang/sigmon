@@ -26,7 +26,7 @@ $locaisList = $locaisService->getAllLocais();
                 <div class="card-header bg-primary text-white">
                     <div class="d-flex justify-content-between align-items-center">
                         <h4 class="mb-0">
-                            <i class="fas fa-camera me-2"></i>Lista de C�meras Cadastradas
+                            <i class="fas fa-camera me-2"></i>Lista de Câmeras Cadastradas
                         </h4>
                         <div>
                             <a href="?page=controle&amp;modulo=cameras" class="btn btn-outline-light btn-sm py-1 me-2"
@@ -39,8 +39,8 @@ $locaisList = $locaisService->getAllLocais();
                             </button>
                             <?php if (userHasAccess('supervisor')): ?>
                             <a href="?page=cadastro_cameras" class="btn btn-success btn-sm py-1"
-                                title="Cadastrar nova c�mera" data-bs-toggle="tooltip">
-                                <i class="fas fa-plus me-1"></i>Nova C�mera
+                                title="Cadastrar nova câmera" data-bs-toggle="tooltip">
+                                <i class="fas fa-plus me-1"></i>Nova Câmera
                             </a>
                             <?php endif; ?>
                         </div>
@@ -79,22 +79,23 @@ $locaisList = $locaisService->getAllLocais();
                         </div>
                     </div>
 
-                    <!-- Lista de C�meras -->
+                    <!-- Lista de Câmeras -->
                     <div class="row">
                         <div class="col-12">
                             <div class="card border-info">
                                 <div
                                     class="card-header bg-info text-white d-flex justify-content-between align-items-center">
                                     <h5 class="mb-0">
-                                        <i class="fas fa-video me-2"></i>C�meras Cadastradas
+                                        <i class="fas fa-video me-2"></i>Câmeras Cadastradas
                                     </h5>
                                     <span class="badge bg-light text-dark" id="contadorCameras">0</span>
                                 </div>
                                 <div class="card-body">
+                                    <nav id="paginacaoCamerasTop" class="mb-3" aria-label="Paginação superior das câmeras"></nav>
                                     <div id="listaCameras">
                                         <div class="text-center text-muted py-4">
                                             <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
-                                            <p>Carregando c�meras...</p>
+                                            <p>Carregando câmeras...</p>
                                         </div>
                                     </div>
                                     <div id="paginacaoCameras" class="mt-3"></div>
@@ -108,14 +109,14 @@ $locaisList = $locaisService->getAllLocais();
     </div>
 </div>
 
-<!-- Modal de Confirma��o de Exclus�o -->
+<!-- Modal de Confirmação de Exclusão -->
 <div class="modal fade" id="modalConfirmacaoExclusao" tabindex="-1" aria-labelledby="modalConfirmacaoExclusaoLabel"
     aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header bg-danger text-white">
                 <h5 class="modal-title" id="modalConfirmacaoExclusaoLabel">
-                    <i class="fas fa-trash me-2"></i>Confirmar Exclus�o
+                    <i class="fas fa-trash me-2"></i>Confirmar Exclusão
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -123,12 +124,12 @@ $locaisList = $locaisService->getAllLocais();
                 <div class="mb-3">
                     <i class="fas fa-exclamation-triangle fa-3x text-danger"></i>
                 </div>
-                <h5 class="mb-3">Confirmar exclus�o da c�mera?</h5>
-                <p class="text-muted mb-1">Voc� est� prestes a excluir a c�mera:</p>
+                <h5 class="mb-3">Confirmar exclusão da câmera?</h5>
+                <p class="text-muted mb-1">Você está prestes a excluir a câmera:</p>
                 <p class="h6 text-primary mb-3" id="cameraInfo"></p>
                 <div class="alert alert-warning small">
                     <i class="fas fa-exclamation-triangle me-1"></i>
-                    Esta a��o n�o pode ser desfeita.
+                    Esta ação não pode ser desfeita.
                 </div>
             </div>
             <div class="modal-footer justify-content-center">
@@ -143,19 +144,19 @@ $locaisList = $locaisService->getAllLocais();
     </div>
 </div>
 
-<!-- Modal de Detalhes da C�mera -->
+<!-- Modal de Detalhes da Câmera -->
 <div class="modal fade" id="modalDetalhesCamera" tabindex="-1" aria-labelledby="modalDetalhesCameraLabel"
     aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header bg-info text-white">
                 <h5 class="modal-title" id="modalDetalhesCameraLabel">
-                    <i class="fas fa-info-circle me-2"></i>Detalhes da C�mera
+                    <i class="fas fa-info-circle me-2"></i>Detalhes da Câmera
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="detalhesCameraContent">
-                <!-- Conte�do ser� preenchido via JavaScript -->
+                <!-- Conteúdo será preenchido via JavaScript -->
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>

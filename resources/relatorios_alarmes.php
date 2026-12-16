@@ -18,7 +18,7 @@ try {
 <?php vite_page_css('relatorios-alarmes'); ?>
 
 <div class="container-fluid mt-4 mb-4 relatorio-alarmes-page">
-    <div class="row mb-4">
+    <div class="row mb-4 report-screen-heading">
         <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
                 <h2 class="mb-1"><i class="fas fa-bell me-2"></i>Relatorio de Alarmes</h2>
@@ -71,6 +71,9 @@ try {
                     <button type="button" id="btnExportar" class="btn btn-success">
                         <i class="fas fa-file-export me-1"></i>Exportar
                     </button>
+                    <button type="button" id="btnImprimir" class="btn btn-outline-primary">
+                        <i class="fas fa-print me-1"></i>Imprimir
+                    </button>
                     <div class="btn-group">
                         <button type="button" id="btnColunas" class="btn btn-info dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="fas fa-columns me-1"></i>Colunas
@@ -85,6 +88,16 @@ try {
             </div>
         </form>
     </div>
+
+    <header class="report-print-header" aria-label="Cabeçalho do relatório">
+        <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/tela_fundo-640.webp" alt="">
+        <div>
+            <div class="report-print-orgao">Guarda Municipal de Londrina</div>
+            <h1>Relatório de Alarmes</h1>
+            <p>Gerado em: <span id="reportGeneratedAt"></span> |
+                Registros exibidos: <span id="reportVisibleCount">0</span> de <span id="reportTotalCount">0</span></p>
+        </div>
+    </header>
 
     <div class="total-registros" id="totalRegistros">
         <i class="fas fa-info-circle me-1"></i>Aguardando busca...

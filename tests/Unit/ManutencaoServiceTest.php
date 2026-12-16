@@ -142,6 +142,48 @@ class ManutencaoServiceTest extends TestCase
         $this->assertSame('DESC', $payload['sorting']['sort_dir']);
     }
 
+    public function testAlarmHistorySearchMatchesOsNumberAndPartialAccount(): void
+    {
+        $config = require __DIR__ . '/../../api/v2/manutencao_config_alarmes.php';
+        $builder = $config['history_search_builder'];
+
+        [$parts, $params] = $builder(
+            ['m.alarme_id = :entidade_id', '(m.local_servico = :busca_conta OR a.conta = :busca_conta_num)'],
+            [':entidade_id' => 7, ':busca_conta' => '123', ':busca_conta_num' => 123],
+            '123'
+        );
+
+        $where = implode(' AND ', $parts);
+        $this->assertStringContainsString('m.alarme_id = :entidade_id', $where);
+        $this->assertStringContainsString('m.numero_os LIKE :historico_busca_os', $where);
+        $this->assertStringContainsString('CAST(a.conta AS CHAR) LIKE :historico_busca_conta', $where);
+        $this->assertStringNotContainsString(':busca', $where);
+        $this->assertSame('%123%', $params[':historico_busca_os']);
+        $this->assertSame('%123%', $params[':historico_busca_conta']);
+        $this->assertSame(7, $params[':entidade_id']);
+    }
+
+    public function testCameraHistorySearchMatchesOsNumberAndIp(): void
+    {
+        $config = require __DIR__ . '/../../api/v2/manutencao_config_cameras.php';
+        $builder = $config['history_search_builder'];
+
+        [$parts, $params] = $builder(
+            ['m.equipamento_id = :entidade_id', '(m.local_servico LIKE :bc1 OR e.ip LIKE :bc3)'],
+            [':entidade_id' => 12, ':bc1' => '%10.0.0.1%', ':bc3' => '%10.0.0.1%'],
+            '10.0.0.1'
+        );
+
+        $where = implode(' AND ', $parts);
+        $this->assertStringContainsString('m.equipamento_id = :entidade_id', $where);
+        $this->assertStringContainsString('m.numero_os LIKE :historico_busca_os', $where);
+        $this->assertStringContainsString('e.ip LIKE :historico_busca_ip', $where);
+        $this->assertStringNotContainsString(':bc', $where);
+        $this->assertSame('%10.0.0.1%', $params[':historico_busca_os']);
+        $this->assertSame('%10.0.0.1%', $params[':historico_busca_ip']);
+        $this->assertSame(12, $params[':entidade_id']);
+    }
+
     public function testCreateOsSuccess(): void
     {
         $dbMock = $this->createMock(\database::class);

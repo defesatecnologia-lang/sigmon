@@ -148,46 +148,22 @@ return [
         return [$whereParts, $params];
     },
     'history_search_builder' => function (array $historicoParts, array $historicoParams, string $busca): array {
-        $historicoParts = array_values(array_filter($historicoParts, function ($p) {
-            return strpos($p, ':busca1') === false && strpos($p, ':busca2') === false &&
-                   strpos($p, ':busca3') === false && strpos($p, ':busca4') === false &&
-                   strpos($p, ':busca5') === false;
+        $historicoParts = array_values(array_filter($historicoParts, static function ($part) {
+            return strpos($part, ':busca') === false;
         }));
+        $historicoParams = array_filter(
+            $historicoParams,
+            static fn(string $name): bool => strpos($name, ':busca') !== 0,
+            ARRAY_FILTER_USE_KEY
+        );
         $likeSafe = str_replace(['%', '_'], ['\%', '\_'], $busca);
         $paramVal = '%' . $likeSafe . '%';
-        $historicBuscaParts = [
-            'm.local_servico LIKE :bh01',
-            'm.endereco_servico LIKE :bh02',
-            'a.ip LIKE :bh03',
-            'm.descricao LIKE :bh04',
-            'm.tecnico LIKE :bh05',
-            'm.numero_os LIKE :bh06',
-            'm.pecas_previstas LIKE :bh07',
-            'a.local LIKE :bh08',
-        ];
-        $historicoParams[':bh01'] = $paramVal;
-        $historicoParams[':bh02'] = $paramVal;
-        $historicoParams[':bh03'] = $paramVal;
-        $historicoParams[':bh04'] = $paramVal;
-        $historicoParams[':bh05'] = $paramVal;
-        $historicoParams[':bh06'] = $paramVal;
-        $historicoParams[':bh07'] = $paramVal;
-        $historicoParams[':bh08'] = $paramVal;
-
-        if (ctype_digit($busca)) {
-            $historicBuscaParts[] = 'a.conta = :bh09';
-            $historicoParams[':bh09'] = (int)$busca;
-        } else {
-            $historicBuscaParts[] = 'CAST(a.conta AS CHAR) LIKE :bh09';
-            $historicoParams[':bh09'] = $paramVal;
-        }
-        $historicoParts[] = '(' . implode(' OR ', $historicBuscaParts) . ')';
-        unset(
-            $historicoParams[':busca1'], $historicoParams[':busca2'], $historicoParams[':busca3'],
-            $historicoParams[':busca4'], $historicoParams[':busca5'],
-            $historicoParams[':busca_conta'], $historicoParams[':busca_conta2'],
-            $historicoParams[':busca_conta3'], $historicoParams[':busca_conta_num']
-        );
+        $historicoParts[] = '(
+            m.numero_os LIKE :historico_busca_os
+            OR CAST(a.conta AS CHAR) LIKE :historico_busca_conta
+        )';
+        $historicoParams[':historico_busca_os'] = $paramVal;
+        $historicoParams[':historico_busca_conta'] = $paramVal;
         return [$historicoParts, $historicoParams];
     },
     'create_rules' => [

@@ -37,7 +37,7 @@ requererAcesso('user');
                     <input type="text" id="local_servico_os" name="local_servico_os" class="form-control" maxlength="255" readonly>
                 </div>
                 <div class="col-md-3 d-grid align-self-end">
-                    <button type="button" class="btn btn-outline-primary" id="btnBuscarCameraLista">
+                    <button type="button" class="btn btn-primary" id="btnBuscarCameraLista">
                         <i class="fas fa-search me-1"></i>Buscar câmera
                     </button>
                 </div>
@@ -216,7 +216,7 @@ requererAcesso('user');
         <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h5 class="mb-0"><i class="fas fa-history me-2"></i>Ordens de Serviço Realizadas</h5>
             <div class="d-flex gap-2">
-                <button type="button" class="btn btn-outline-primary btn-sm" id="btnFiltrarHistorico">
+                <button type="button" class="btn btn-primary btn-sm" id="btnFiltrarHistorico">
                     <i class="fas fa-filter me-1"></i>Filtrar pela camera selecionada
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="btnLimparFiltroHistorico">
@@ -229,7 +229,7 @@ requererAcesso('user');
                 <div class="col-md-5">
                     <label for="filtroBuscaHistorico" class="form-label">Busca no histórico</label>
                     <input type="text" id="filtroBuscaHistorico" class="form-control"
-                        placeholder="Buscar por descrição, câmera, IP...">
+                        placeholder="Buscar por número da OS ou IP...">
                 </div>
                 <div class="col-md-3">
                     <label for="dataInicial" class="form-label">Data inicial</label>

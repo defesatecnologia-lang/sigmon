@@ -172,24 +172,22 @@ return [
         return [$whereParts, $params];
     },
     'history_search_builder' => function (array $historicoParts, array $historicoParams, string $busca): array {
-        $historicoParts = array_values(array_filter($historicoParts, function ($p) {
-            return strpos($p, ':bc1') === false && strpos($p, ':bc2') === false && strpos($p, ':bc3') === false;
+        $historicoParts = array_values(array_filter($historicoParts, static function ($part) {
+            return strpos($part, ':bc') === false;
         }));
+        $historicoParams = array_filter(
+            $historicoParams,
+            static fn(string $name): bool => strpos($name, ':bc') !== 0,
+            ARRAY_FILTER_USE_KEY
+        );
         $likeSafe = str_replace(['%', '_'], ['\%', '\_'], $busca);
         $paramVal = '%' . $likeSafe . '%';
-        $historicoParts[] = "(m.local_servico LIKE :bh01 OR m.endereco_servico LIKE :bh02 OR e.ip LIKE :bh03 OR m.descricao LIKE :bh04 OR m.tecnico LIKE :bh05 OR m.numero_os LIKE :bh06 OR m.pecas_previstas LIKE :bh07 OR COALESCE(l.nome, e.codigo_publico, CONCAT('EQUIPAMENTO ', e.id)) LIKE :bh08 OR cm.nome LIKE :bh09 OR p.nome LIKE :bh10 OR u.nome LIKE :bh11)";
-        $historicoParams[':bh01'] = $paramVal;
-        $historicoParams[':bh02'] = $paramVal;
-        $historicoParams[':bh03'] = $paramVal;
-        $historicoParams[':bh04'] = $paramVal;
-        $historicoParams[':bh05'] = $paramVal;
-        $historicoParams[':bh06'] = $paramVal;
-        $historicoParams[':bh07'] = $paramVal;
-        $historicoParams[':bh08'] = $paramVal;
-        $historicoParams[':bh09'] = $paramVal;
-        $historicoParams[':bh10'] = $paramVal;
-        $historicoParams[':bh11'] = $paramVal;
-        unset($historicoParams[':bc1'], $historicoParams[':bc2'], $historicoParams[':bc3']);
+        $historicoParts[] = '(
+            m.numero_os LIKE :historico_busca_os
+            OR e.ip LIKE :historico_busca_ip
+        )';
+        $historicoParams[':historico_busca_os'] = $paramVal;
+        $historicoParams[':historico_busca_ip'] = $paramVal;
         return [$historicoParts, $historicoParams];
     },
     'create_rules' => [

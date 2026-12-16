@@ -34,26 +34,25 @@ try {
                     <div class="camera-search-panel mb-3">
                     <div class="section-title"><i class="fas fa-search"></i><span>Selecionar camera</span></div>
                     <div class="row g-3">
-                        <div class="col-md-4">
-                            <label class="form-label">Buscar camera</label>
+                        <div class="col-md-5">
                             <div class="row g-2">
-                                <div class="col-7">
-                                    <label for="filtroLocalCamera" class="form-label small mb-1 text-muted">Nome/Local</label>
-                                    <input type="text" id="filtroLocalCamera" class="form-control"
-                                        placeholder="Local, modelo ou tipo...">
+                                <div class="col-6">
+                                    <label for="filtroLocalCamera" class="form-label small mb-1 text-muted">Local</label>
+                                    <input type="search" id="filtroLocalCamera" class="form-control"
+                                        placeholder="Nome do local...">
                                 </div>
-                                <div class="col-5">
+                                <div class="col-6">
                                     <label for="filtroIpCamera" class="form-label small mb-1 text-muted">IP</label>
-                                    <input type="text" id="filtroIpCamera" class="form-control" placeholder="IP">
+                                    <input type="search" id="filtroIpCamera" class="form-control" placeholder="Endereço IP...">
                                 </div>
                                 <div class="col-12 d-grid">
-                                    <button type="button" class="btn btn-outline-primary btn-sm" id="btnBuscarCamera">
-                                        <i class="fas fa-search me-1"></i>Buscar camera
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnBuscarCamera">
+                                        <i class="fas fa-search me-1"></i>Buscar câmera
                                     </button>
                                 </div>
                             </div>
                         </div>
-                        <div class="col-md-8">
+                        <div class="col-md-7">
                             <label for="cameraSelector" class="form-label">Selecionar camera</label>
                             <select id="cameraSelector" class="form-select" size="10">
                                 <option value="">Carregando cameras...</option>

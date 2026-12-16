@@ -1,6 +1,7 @@
 import { bindAppReady } from './utils/app-ready';
 import { escapeHtml } from './utils/html';
 import { getStatusBadgeClass } from './utils/status-badge';
+import { setupSyncedTopScrollbar } from './utils/top-scrollbar';
 
 (function() {
 'use strict';
@@ -47,6 +48,8 @@ async function carregarListaCameras(page: number = 1): Promise<void> {
     try {
         currentPage = page;
         const container = document.getElementById("listaCameras")!;
+        cleanupTopScrollbar();
+        cleanupTopScrollbar = () => {};
         container.innerHTML = `
             <div class="text-center text-muted py-4">
                 <i class="fas fa-spinner fa-spin fa-2x mb-2"></i>
@@ -271,6 +274,13 @@ function exibirCameras(cameras: Array<Record<string, unknown>>): void {
     `;
 
     container.innerHTML = html;
+    const tableContainer = container.querySelector('.table-responsive');
+    if (tableContainer instanceof HTMLElement) {
+        cleanupTopScrollbar = setupSyncedTopScrollbar(
+            tableContainer,
+            'Barra de rolagem horizontal da tabela de câmeras'
+        );
+    }
 
     if ((window as any)._listarCamerasTooltips) {
         (window as any)._listarCamerasTooltips.forEach((t: any) => t.dispose());
@@ -289,18 +299,21 @@ function limparFiltros(): void {
 }
 
 function renderPaginacao(): void {
-    const paginacao = document.getElementById('paginacaoCameras');
-    if (!paginacao) return;
+    const paginacoes = [
+        document.getElementById('paginacaoCamerasTop'),
+        document.getElementById('paginacaoCameras')
+    ].filter((paginacao): paginacao is HTMLElement => paginacao !== null);
+    if (paginacoes.length === 0) return;
 
     if (totalPages <= 1) {
-        paginacao.innerHTML = '';
+        paginacoes.forEach(paginacao => { paginacao.innerHTML = ''; });
         return;
     }
 
     const prevDisabled = currentPage <= 1 ? 'disabled' : '';
     const nextDisabled = currentPage >= totalPages ? 'disabled' : '';
 
-    paginacao.innerHTML = `
+    const html = `
         <div class="d-flex justify-content-between align-items-center">
             <button class="btn btn-outline-secondary btn-sm" data-action="pagina-anterior" ${prevDisabled}>
                 <i class="fas fa-chevron-left me-1"></i>Anterior
@@ -311,6 +324,7 @@ function renderPaginacao(): void {
             </button>
         </div>
     `;
+    paginacoes.forEach(paginacao => { paginacao.innerHTML = html; });
 }
 
 function abrirModalExclusao(cameraId: string, cameraDescricao: string): void {
@@ -384,6 +398,7 @@ let todasCameras: Array<Record<string, unknown>> = [];
 let totalRecords: number = 0;
 let totalPages: number = 1;
 let listController: AbortController | null = null;
+let cleanupTopScrollbar: () => void = () => {};
 
 let lastFocusedTrigger: HTMLElement | null = null;
 
@@ -457,18 +472,20 @@ function initListarCameras(): void {
         window.addEventListener('beforeunload', function() {
             stopAutoRefresh();
         });
-        document.getElementById('paginacaoCameras')!.addEventListener('click', function(event: Event) {
-            const actionButton = (event.target as HTMLElement).closest('[data-action]') as HTMLElement;
-            if (!actionButton) return;
+        [document.getElementById('paginacaoCamerasTop'), document.getElementById('paginacaoCameras')]
+            .filter((paginacao): paginacao is HTMLElement => paginacao !== null)
+            .forEach(paginacao => paginacao.addEventListener('click', function(event: Event) {
+                const actionButton = (event.target as HTMLElement).closest('[data-action]') as HTMLElement;
+                if (!actionButton) return;
 
-            const action = actionButton.getAttribute('data-action');
-            if (action === 'pagina-anterior' && currentPage > 1) {
-                carregarListaCameras(currentPage - 1);
-            }
-            if (action === 'pagina-proxima' && currentPage < totalPages) {
-                carregarListaCameras(currentPage + 1);
-            }
-        });
+                const action = actionButton.getAttribute('data-action');
+                if (action === 'pagina-anterior' && currentPage > 1) {
+                    carregarListaCameras(currentPage - 1);
+                }
+                if (action === 'pagina-proxima' && currentPage < totalPages) {
+                    carregarListaCameras(currentPage + 1);
+                }
+            }));
 
         const detalhesModalEl = document.getElementById('modalDetalhesCamera')!;
         detalhesModalEl.addEventListener('hide.bs.modal', function() {
