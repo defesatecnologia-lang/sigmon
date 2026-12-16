@@ -93,12 +93,20 @@ import { reportInvalidForm } from './utils/ui-utils';
     });
   }
 
+  function beforeUnloadHandler(e: BeforeUnloadEvent): void {
+    if (!formDirty) return;
+    // O PJAX nao descarrega o documento: este listener sobrevive a troca
+    // de pagina e nao pode avisar por um formulario que ja saiu da tela
+    // (ex.: prompt falso ao salvar o cadastro de locais, via POST).
+    if (!document.body.classList.contains('page-editar_alarmes')) return;
+    if (!document.getElementById('formEditarAlarme')) return;
+    e.preventDefault();
+    e.returnValue = '';
+  }
+
   function setupBeforeUnload(): void {
-    window.addEventListener('beforeunload', (e: BeforeUnloadEvent) => {
-      if (!formDirty) return;
-      e.preventDefault();
-      e.returnValue = '';
-    });
+    window.removeEventListener('beforeunload', beforeUnloadHandler);
+    window.addEventListener('beforeunload', beforeUnloadHandler);
   }
 
   function renderSelector(rows: Array<Record<string, unknown>>): void {

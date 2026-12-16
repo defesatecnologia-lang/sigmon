@@ -83,4 +83,36 @@ describe('Edicao de alarme — dados do local no formulario', () => {
     expect((document.getElementById('local_id') as HTMLInputElement).value).toBe('42');
     expect((document.querySelector('[name="regiao"]') as HTMLSelectElement).value).toBe('NORTE');
   });
+
+  it('nao bloqueia o beforeunload apos sair da pagina via PJAX (formulario fora do documento)', async () => {
+    vi.resetModules();
+    await import('../../src/assets/js/editar_alarmes');
+
+    const select = document.getElementById('alarmeSelector') as HTMLSelectElement;
+    await vi.waitFor(() => {
+      expect(select.options.length).toBeGreaterThan(1);
+    });
+    select.value = '77';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+
+    // Digitacao do usuario marca o formulario como alterado.
+    const endereco = document.getElementById('endereco') as HTMLInputElement;
+    endereco.value = 'Rua Alterada';
+    endereco.dispatchEvent(new Event('input', { bubbles: true }));
+
+    // Ainda na pagina de edicao, sair sem salvar deve ser bloqueado.
+    const antes = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(antes);
+    expect(antes.defaultPrevented).toBe(true);
+
+    // PJAX: a pagina destino troca a classe do body e o snapshot move o
+    // formulario para um fragmento (fora do documento).
+    document.body.className = 'page-cadastro_locais';
+    const fragment = document.createDocumentFragment();
+    fragment.appendChild(document.getElementById('formEditarAlarme')!);
+
+    const depois = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(depois);
+    expect(depois.defaultPrevented).toBe(false);
+  });
 });
