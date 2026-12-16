@@ -563,7 +563,6 @@ async function initCameraEditor(): Promise<void> {
         setValue('transmissao_id', camera.transmissao_id ?? '');
         setValue('origem_link_id', camera.origem_link_id ?? '');
         setValue('regiao_id', camera.regiao_id ?? '');
-        setValue('procedimento_id', camera.procedimento_id ?? '');
         setValue('inscricao', camera.inscricao ?? '');
         setValue('patrimonio', camera.patrimonio ?? '');
         setValue('mosaico', camera.mosaico ?? '');

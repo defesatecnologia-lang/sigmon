@@ -85,10 +85,10 @@ try {
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">Procedimento</label>
-                                <select name="procedimento_id" class="form-select" required>
+                                <label class="form-label">Secretaria</label>
+                                <select name="secretaria_id" class="form-select" required>
                                     <option value="">Selecione...</option>
-                                    <?php foreach ($dados['procedimentos'] as $item): ?>
+                                    <?php foreach ($dados['secretarias'] as $item): ?>
                                         <option value="<?= htmlspecialchars((string)$item->id, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($item->nome, ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php endforeach; ?>
                                 </select>
@@ -182,15 +182,6 @@ try {
                                 <select name="local_id" class="form-select" required>
                                     <option value="">Selecione...</option>
                                     <?php foreach ($dados['locais'] as $item): ?>
-                                        <option value="<?= htmlspecialchars((string)$item->id, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($item->nome, ENT_QUOTES, 'UTF-8') ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Secretaria</label>
-                                <select name="secretaria_id" class="form-select" required>
-                                    <option value="">Selecione...</option>
-                                    <?php foreach ($dados['secretarias'] as $item): ?>
                                         <option value="<?= htmlspecialchars((string)$item->id, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($item->nome, ENT_QUOTES, 'UTF-8') ?></option>
                                     <?php endforeach; ?>
                                 </select>

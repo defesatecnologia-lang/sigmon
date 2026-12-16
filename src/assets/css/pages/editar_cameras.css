@@ -149,6 +149,7 @@ body.dark-mode .editar-camera-wrapper .form-select {
 #containerAlarmeConta {
     display: none;
     margin-top: 0.75rem;
+    max-width: 340px;
 }
 #containerAlarmeConta.visivel {
     display: block;

@@ -17,7 +17,6 @@ try {
     $validator->validate([
         'id' => 'required|numeric|min:1',
         'status_id' => 'required|numeric|min:1',
-        'procedimento_id' => 'required|numeric|min:1',
         'regiao_id' => 'required|numeric|min:1',
         'tipo_id' => 'required|numeric|min:1',
         'local_id' => 'required|numeric|min:1',

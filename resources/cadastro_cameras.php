@@ -56,7 +56,7 @@ unset($_SESSION['form_data']);
                             </div>
                             <div class="card-body">
                             <div class="row g-4">
-                                <div class="col-md-4">
+                                <div class="col-md-2">
                                     <label class="form-label required">Status</label>
                                     <select name="status_id" class="form-select" required>
                                         <option value="">Selecione...</option>
@@ -70,7 +70,7 @@ unset($_SESSION['form_data']);
                                     <div class="invalid-feedback">Selecione o status da câmera</div>
                                 </div>
 
-                                <div class="col-md-8">
+                                <div class="col-md-3">
                                     <label class="form-label required">Tipo de Local</label>
                                     <select name="tipo_local_id" id="tipo_local_id" class="form-select" required>
                                         <option value="">Selecione...</option>
@@ -82,6 +82,34 @@ unset($_SESSION['form_data']);
                                         <?php endforeach; ?>
                                     </select>
                                     <div class="invalid-feedback">Selecione o tipo de local</div>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <label class="form-label required">Região</label>
+                                    <select name="regiao_id" class="form-select" required>
+                                        <option value="">Selecione...</option>
+                                        <?php foreach ($dados['regioes'] as $regiao): ?>
+                                        <option value="<?= (int)$regiao->id ?>"
+                                            <?= isset($formData['regiao_id']) && $formData['regiao_id'] == $regiao->id ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($regiao->nome, ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <div class="invalid-feedback">Selecione a região</div>
+                                </div>
+
+                                <div class="col-md-5">
+                                    <label class="form-label required">Secretaria</label>
+                                    <select name="secretaria_id" class="form-select" required>
+                                        <option value="">Selecione...</option>
+                                        <?php foreach ($dados['secretarias'] as $sec): ?>
+                                        <option value="<?= (int)$sec->id ?>"
+                                            <?= isset($formData['secretaria_id']) && $formData['secretaria_id'] == $sec->id ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($sec->nome, ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <div class="invalid-feedback">Selecione a secretaria</div>
                                 </div>
 
                                 <div class="col-md-6">
@@ -101,34 +129,6 @@ unset($_SESSION['form_data']);
                                         value="<?= htmlspecialchars($formData['descricao_posicao'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                         placeholder="Ex: Corredor Central, Sala 01">
                                     <div class="form-text">Detalhe onde o equipamento está instalado</div>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <label class="form-label required">Região</label>
-                                    <select name="regiao_id" class="form-select" required>
-                                        <option value="">Selecione...</option>
-                                        <?php foreach ($dados['regioes'] as $regiao): ?>
-                                        <option value="<?= (int)$regiao->id ?>"
-                                            <?= isset($formData['regiao_id']) && $formData['regiao_id'] == $regiao->id ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($regiao->nome, ENT_QUOTES, 'UTF-8') ?>
-                                        </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                    <div class="invalid-feedback">Selecione a região</div>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <label class="form-label required">Procedimento</label>
-                                    <select name="procedimento_id" class="form-select" required>
-                                        <option value="">Selecione...</option>
-                                        <?php foreach ($dados['procedimentos'] as $procedimento): ?>
-                                        <option value="<?= (int)$procedimento->id ?>"
-                                            <?= isset($formData['procedimento_id']) && $formData['procedimento_id'] == $procedimento->id ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($procedimento->nome, ENT_QUOTES, 'UTF-8') ?>
-                                        </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                    <div class="invalid-feedback">Selecione o procedimento</div>
                                 </div>
 
                                 <!-- Central de Alarme -->
@@ -408,20 +408,6 @@ unset($_SESSION['form_data']);
                                         </button>
                                     </div>
                                     <div class="form-text">Formato: -23.550520, -46.633308</div>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <label class="form-label required">Secretaria</label>
-                                    <select name="secretaria_id" class="form-select" required>
-                                        <option value="">Selecione...</option>
-                                        <?php foreach ($dados['secretarias'] as $sec): ?>
-                                        <option value="<?= (int)$sec->id ?>"
-                                            <?= isset($formData['secretaria_id']) && $formData['secretaria_id'] == $sec->id ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($sec->nome, ENT_QUOTES, 'UTF-8') ?>
-                                        </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                    <div class="invalid-feedback">Selecione a secretaria</div>
                                 </div>
 
                                 <input type="hidden" name="numero_ruas"

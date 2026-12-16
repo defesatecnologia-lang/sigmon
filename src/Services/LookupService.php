@@ -65,7 +65,6 @@ class LookupService
     {
         return $this->getMultipleTableData([
             'status' => 'status',
-            'procedimentos' => 'procedimentos',
             'regioes' => 'regioes',
             'tipos_equipamento' => 'tipos_equipamento',
             'tipo_cameras' => 'tipo_cameras',
@@ -83,7 +82,6 @@ class LookupService
     {
         return $this->getMultipleTableData([
             'status' => 'status',
-            'procedimentos' => 'procedimentos',
             'regioes' => 'regioes',
             'tipos_equipamento' => 'tipos_equipamento',
             'tipo_cameras' => 'tipo_cameras',

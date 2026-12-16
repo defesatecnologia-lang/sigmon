@@ -142,7 +142,7 @@ bindAppReady(function (): void {
     if (dados.length === 0) {
       corpoTabela.innerHTML = `
                 <tr>
-                    <td colspan="28" class="no-results">
+                    <td colspan="27" class="no-results">
                         <i class="fas fa-search fa-3x"></i>
                         <h5 class="mt-3">Nenhuma câmera encontrada</h5>
                         <p class="text-muted">Tente ajustar os filtros de busca</p>
@@ -168,7 +168,6 @@ bindAppReady(function (): void {
                     <td>${escapeHtml(camera.marca_nome as string || '')}</td>
                     <td>${escapeHtml(camera.modelo_nome as string || '')}</td>
                     <td>${escapeHtml(camera.tipo_camera_nome as string || '')}</td>
-                    <td>${escapeHtml(camera.procedimento_nome as string || '')}</td>
                     <td>${escapeHtml(camera.regiao_nome as string || '')}</td>
                     <td>${escapeHtml(camera.local_nome as string || '')}</td>
                     <td>${escapeHtml(camera.secretaria_nome as string || '')}</td>
@@ -248,7 +247,7 @@ bindAppReady(function (): void {
     const safeMsg = escapeHtml(mensagem)
     corpoTabela.innerHTML = `
             <tr>
-                <td colspan="28" class="text-center text-danger py-5">
+                <td colspan="27" class="text-center text-danger py-5">
                     <i class="fas fa-exclamation-triangle fa-2x mb-3"></i><br>
                     <h5>Erro ao carregar dados</h5>
                     <p class="text-muted">${safeMsg}</p>
@@ -466,7 +465,6 @@ bindAppReady(function (): void {
     'Marca': d => (d.marca_nome as string || ''),
     'Modelo': d => (d.modelo_nome as string || ''),
     'Tipo Camera': d => (d.tipo_camera_nome as string || ''),
-    'Procedimento': d => (d.procedimento_nome as string || ''),
     'Regiao': d => (d.regiao_nome as string || ''),
     'Local': d => (d.local_nome as string || ''),
     'Secretaria': d => (d.secretaria_nome as string || ''),

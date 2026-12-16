@@ -84,7 +84,7 @@ class LookupServiceTest extends TestCase
         $svc = new \App\Services\LookupService($this->dbMock);
         $result = $svc->getDadosCadastroCamera();
 
-        $expectedKeys = ['status', 'procedimentos', 'regioes', 'tipos_equipamento',
+        $expectedKeys = ['status', 'regioes', 'tipos_equipamento',
             'tipo_cameras', 'transmissoes', 'origem_links', 'marcas',
             'locais', 'tipos_locais', 'secretarias'];
         foreach ($expectedKeys as $key) {
