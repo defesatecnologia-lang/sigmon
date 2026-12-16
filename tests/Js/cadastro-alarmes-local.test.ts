@@ -86,4 +86,30 @@ describe('Cadastro de alarme — autopreenchimento do local', () => {
     expect((document.getElementById('local_id') as HTMLInputElement).value).toBe('42');
     expect((document.querySelector('[name="regiao"]') as HTMLSelectElement).value).toBe('NORTE');
   });
+
+  it('nao bloqueia o beforeunload apos sair da pagina via PJAX (formulario fora do documento)', async () => {
+    vi.resetModules();
+    await import('../../src/assets/js/cadastro_alarmes');
+
+    const conta = document.getElementById('alarmeConta') as HTMLInputElement;
+    conta.value = '999';
+    conta.dispatchEvent(new Event('input', { bubbles: true }));
+
+    // Ainda na pagina do alarme, sair sem salvar deve ser bloqueado.
+    const antes = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(antes);
+    expect(antes.defaultPrevented).toBe(true);
+
+    // PJAX: a pagina destino troca a classe do body e o snapshot move o
+    // formulario para um fragmento (fora do documento). Um salvamento em
+    // outra pagina (ex.: cadastro de locais, via POST) nao pode mais
+    // disparar o aviso deste formulario.
+    document.body.className = 'page-cadastro_locais';
+    const fragment = document.createDocumentFragment();
+    fragment.appendChild(document.getElementById('formCadastroAlarme')!);
+
+    const depois = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(depois);
+    expect(depois.defaultPrevented).toBe(false);
+  });
 });
