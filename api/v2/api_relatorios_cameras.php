@@ -95,7 +95,6 @@ try {
         LEFT JOIN locais l ON e.local_id = l.id
         LEFT JOIN secretarias sec ON e.secretaria_id = sec.id
         LEFT JOIN status s ON e.status_id = s.id
-        LEFT JOIN procedimentos proc ON e.procedimento_id = proc.id
         LEFT JOIN regioes r ON e.regiao_id = r.id
         LEFT JOIN transmissoes t ON e.transmissao_id = t.id
         LEFT JOIN origem_link ol ON e.origem_link_id = ol.id
@@ -140,7 +139,6 @@ try {
             e.marca_id,
             e.tipo_equipamento_id AS tipo_id,
             e.tipo_camera_id,
-            e.procedimento_id,
             e.regiao_id,
             e.transmissao_id,
             e.origem_link_id,
@@ -155,7 +153,6 @@ try {
             l.numero AS local_numero,
             sec.nome AS secretaria_nome,
             s.nome AS status_nome,
-            proc.nome AS procedimento_nome,
             r.nome AS regiao_nome,
             t.tipo AS transmissao_nome,
             ol.nome AS origem_link_nome,

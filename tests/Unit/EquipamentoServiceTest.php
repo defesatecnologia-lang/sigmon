@@ -102,7 +102,6 @@ class EquipamentoServiceTest extends TestCase
         $svc = new \App\Services\EquipamentoService($this->dbMock);
         $data = [
             'status_id' => 1,
-            'procedimento_id' => 1,
             'regiao_id' => 1,
             'tipo_id' => 1,
             'secretaria_id' => 1,
@@ -149,7 +148,6 @@ class EquipamentoServiceTest extends TestCase
             'tipo_id' => 1,
             'tipo_camera_id' => null,
             'status_id' => 1,
-            'procedimento_id' => 1,
             'regiao_id' => 1,
             'secretaria_id' => 1,
             'marca_id' => 1,
@@ -172,7 +170,6 @@ class EquipamentoServiceTest extends TestCase
         $svc = new \App\Services\EquipamentoService($this->dbMock);
         $result = $svc->extractCommonData([
             'status_id' => 1,
-            'procedimento_id' => 2,
             'regiao_id' => 3,
             'tipo_id' => 4,
             'tipo_camera' => 5,
@@ -214,7 +211,7 @@ class EquipamentoServiceTest extends TestCase
         ]);
 
         $expectedKeys = [
-            'status_id', 'procedimento_id', 'regiao_id', 'tipo_id', 'tipo_camera_id',
+            'status_id', 'regiao_id', 'tipo_id', 'tipo_camera_id',
             'secretaria_id', 'marca_id', 'transmissao_id', 'origem_link_id',
             'inscricao_link', 'descricao_posicao', 'data_instalacao', 'normalized_ip',
             'classif_endereco_id', 'logradouro', 'bairro', 'cidade', 'uf', 'cep', 'numero',

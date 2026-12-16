@@ -431,7 +431,6 @@ CREATE TABLE equipamentos (
     tipo_equipamento_id INT NOT NULL,
     tipo_camera_id INT NULL,
     status_id INT NOT NULL,
-    procedimento_id INT NULL,
     regiao_id INT NULL,
     local_id INT NULL,
     secretaria_id INT NULL,
@@ -454,7 +453,6 @@ CREATE TABLE equipamentos (
     CONSTRAINT fk_equip_tipo FOREIGN KEY (tipo_equipamento_id) REFERENCES tipos_equipamento(id) ON DELETE RESTRICT,
     CONSTRAINT fk_equip_tipo_camera FOREIGN KEY (tipo_camera_id) REFERENCES tipo_cameras(id) ON DELETE SET NULL,
     CONSTRAINT fk_equip_status FOREIGN KEY (status_id) REFERENCES status(id) ON DELETE RESTRICT,
-    CONSTRAINT fk_equip_procedimento FOREIGN KEY (procedimento_id) REFERENCES procedimentos(id) ON DELETE SET NULL,
     CONSTRAINT fk_equip_regiao FOREIGN KEY (regiao_id) REFERENCES regioes(id) ON DELETE SET NULL,
     CONSTRAINT fk_equip_local FOREIGN KEY (local_id) REFERENCES locais(id) ON DELETE SET NULL,
     CONSTRAINT fk_equip_secretaria FOREIGN KEY (secretaria_id) REFERENCES secretarias(id) ON DELETE SET NULL,
@@ -484,7 +482,6 @@ CREATE INDEX idx_equip_deleted ON equipamentos(deleted_at);
 CREATE INDEX idx_equip_deleted_id ON equipamentos(deleted_at, id); -- otimiza soft delete queries
 CREATE FULLTEXT INDEX ftx_equip_observacao ON equipamentos(observacao); -- busca textual em observações
 CREATE INDEX idx_equip_tipo_camera ON equipamentos(tipo_camera_id);
-CREATE INDEX idx_equip_procedimento ON equipamentos(procedimento_id);
 CREATE INDEX idx_equip_marca ON equipamentos(marca_id);
 CREATE INDEX idx_equip_modelo ON equipamentos(modelo_id);
 CREATE INDEX idx_equip_transmissao ON equipamentos(transmissao_id);
@@ -959,7 +956,6 @@ BEGIN
             'tipo_equipamento_id', NEW.tipo_equipamento_id,
             'tipo_camera_id', NEW.tipo_camera_id,
             'status_id', NEW.status_id,
-            'procedimento_id', NEW.procedimento_id,
             'regiao_id', NEW.regiao_id,
             'local_id', NEW.local_id,
             'secretaria_id', NEW.secretaria_id,
@@ -992,7 +988,6 @@ BEGIN
         JSON_OBJECT(
             'status_id', OLD.status_id,
             'tipo_camera_id', OLD.tipo_camera_id,
-            'procedimento_id', OLD.procedimento_id,
             'regiao_id', OLD.regiao_id,
             'local_id', OLD.local_id,
             'secretaria_id', OLD.secretaria_id,
@@ -1010,7 +1005,6 @@ BEGIN
         JSON_OBJECT(
             'status_id', NEW.status_id,
             'tipo_camera_id', NEW.tipo_camera_id,
-            'procedimento_id', NEW.procedimento_id,
             'regiao_id', NEW.regiao_id,
             'local_id', NEW.local_id,
             'secretaria_id', NEW.secretaria_id,
@@ -1048,7 +1042,6 @@ BEGIN
             'tipo_equipamento_id', OLD.tipo_equipamento_id,
             'tipo_camera_id', OLD.tipo_camera_id,
             'status_id', OLD.status_id,
-            'procedimento_id', OLD.procedimento_id,
             'regiao_id', OLD.regiao_id,
             'local_id', OLD.local_id,
             'secretaria_id', OLD.secretaria_id,
@@ -1571,7 +1564,6 @@ SELECT
     e.codigo_publico,
     te.nome AS tipo_equipamento,
     s.nome AS status,
-    p.nome AS procedimento,
     r.nome AS regiao,
     sec.nome AS secretaria,
     sec.sigla AS secretaria_sigla,
@@ -1595,7 +1587,6 @@ SELECT
 FROM equipamentos e
 LEFT JOIN tipos_equipamento te ON te.id = e.tipo_equipamento_id
 LEFT JOIN status s ON s.id = e.status_id
-LEFT JOIN procedimentos p ON p.id = e.procedimento_id
 LEFT JOIN regioes r ON r.id = e.regiao_id
 LEFT JOIN secretarias sec ON sec.id = e.secretaria_id
 LEFT JOIN tipos_secretaria ts ON ts.id = sec.tipo_id

@@ -35,7 +35,6 @@ class EquipamentoService
     {
         return [
             'status_id' => max(0, (int)($data['status_id'] ?? 0)),
-            'procedimento_id' => max(0, (int)($data['procedimento_id'] ?? 0)),
             'regiao_id' => max(0, (int)($data['regiao_id'] ?? 0)),
             'tipo_id' => max(0, (int)($data['tipo_id'] ?? 0)),
             'tipo_camera_id' => max(0, (int)($data['tipo_camera'] ?? 0)) ?: null,
@@ -148,7 +147,7 @@ class EquipamentoService
 
     public function validateRequiredIds(array $data): void
     {
-        $required = ['status_id', 'procedimento_id', 'regiao_id', 'tipo_id', 'secretaria_id', 'marca_id'];
+        $required = ['status_id', 'regiao_id', 'tipo_id', 'secretaria_id', 'marca_id'];
         $missing = [];
         foreach ($required as $field) {
             if (empty($data[$field]) || (int)$data[$field] < 1) {
@@ -416,7 +415,6 @@ class EquipamentoService
             ':tipo_equipamento_id' => $fields['tipo_id'],
             ':tipo_camera_id' => $fields['tipo_camera_id'],
             ':status_id' => $fields['status_id'],
-            ':procedimento_id' => $fields['procedimento_id'],
             ':regiao_id' => $fields['regiao_id'],
             ':local_id' => $localId,
             ':secretaria_id' => $fields['secretaria_id'],
@@ -437,11 +435,11 @@ class EquipamentoService
     {
         $insertEquip = $this->db->query(
             "INSERT INTO equipamentos (
-                tipo_equipamento_id, tipo_camera_id, status_id, procedimento_id, regiao_id, local_id,
+                tipo_equipamento_id, tipo_camera_id, status_id, regiao_id, local_id,
                 secretaria_id, marca_id, modelo_id, ip, patrimonio, numero_serie,
                 transmissao_id, origem_link_id, inscricao, data_instalacao, observacao
             ) VALUES (
-                :tipo_equipamento_id, :tipo_camera_id, :status_id, :procedimento_id, :regiao_id, :local_id,
+                :tipo_equipamento_id, :tipo_camera_id, :status_id, :regiao_id, :local_id,
                 :secretaria_id, :marca_id, :modelo_id, :ip, :patrimonio, :numero_serie,
                 :transmissao_id, :origem_link_id, :inscricao, :data_instalacao, :observacao
             )",
@@ -463,7 +461,6 @@ class EquipamentoService
                 tipo_equipamento_id = :tipo_equipamento_id,
                 tipo_camera_id = :tipo_camera_id,
                 status_id = :status_id,
-                procedimento_id = :procedimento_id,
                 regiao_id = :regiao_id,
                 local_id = :local_id,
                 secretaria_id = :secretaria_id,
@@ -615,7 +612,6 @@ class EquipamentoService
             'tipo_equipamento_id' => $fields['tipo_id'],
             'tipo_camera_id' => $fields['tipo_camera_id'],
             'status_id' => $fields['status_id'],
-            'procedimento_id' => $fields['procedimento_id'],
             'regiao_id' => $fields['regiao_id'],
             'secretaria_id' => $fields['secretaria_id'],
             'marca_id' => $fields['marca_id'],

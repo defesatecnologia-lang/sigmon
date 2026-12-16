@@ -119,7 +119,6 @@ try {
                         <th scope="col">Marca</th>
                         <th scope="col">Modelo</th>
                         <th scope="col">Tipo Camera</th>
-                        <th scope="col">Procedimento</th>
                         <th scope="col">Regiao</th>
                         <th scope="col">Local</th>
                         <th scope="col">Secretaria</th>
@@ -142,7 +141,7 @@ try {
                 </thead>
                 <tbody id="corpoTabela">
                     <tr>
-                        <td colspan="28" class="text-center text-muted py-5">
+                        <td colspan="27" class="text-center text-muted py-5">
                             <i class="fas fa-search fa-2x mb-3"></i><br>
                             Use os filtros acima para buscar cameras
                         </td>

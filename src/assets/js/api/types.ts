@@ -56,9 +56,7 @@ export interface CameraData {
   origem_link_id: number;
   patrimonio: string;
   regiao_id: number;
-  procedimento_id: number;
   regiao_nome: string;
-  procedimento_nome: string;
   mosaico: string;
   coordenadas: string;
   numero_ruas: number;
@@ -370,7 +368,6 @@ export interface ReportCameraItem {
   marca_id: number;
   tipo_id: number;
   tipo_camera_id: number;
-  procedimento_id: number;
   regiao_id: number;
   transmissao_id: number;
   origem_link_id: number;
@@ -385,7 +382,6 @@ export interface ReportCameraItem {
   local_numero: string;
   secretaria_nome: string;
   status_nome: string;
-  procedimento_nome: string;
   regiao_nome: string;
   transmissao_nome: string;
   origem_link_nome: string;

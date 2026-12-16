@@ -35,7 +35,6 @@ class EquipamentoServiceTest extends TestCase
         $svc = new \App\Services\EquipamentoService($this->db);
         $data = [
             'status_id' => 1,
-            'procedimento_id' => 2,
             'regiao_id' => 3,
             'tipo_id' => 1,
             'tipo_camera' => 1,
@@ -49,7 +48,7 @@ class EquipamentoServiceTest extends TestCase
 
         $this->assertIsArray($fields);
         $this->assertEquals(1, $fields['status_id']);
-        $this->assertEquals(2, $fields['procedimento_id']);
+        $this->assertArrayNotHasKey('procedimento_id', $fields);
         $this->assertEquals(3, $fields['regiao_id']);
         $this->assertEquals(1, $fields['tipo_id']);
         $this->assertEquals(1, $fields['tipo_camera_id']);
@@ -73,7 +72,6 @@ class EquipamentoServiceTest extends TestCase
         $svc = new \App\Services\EquipamentoService($this->db);
         $fields = $svc->extractCommonData([
             'status_id' => 1,
-            'procedimento_id' => 2,
             'regiao_id' => 3,
             'tipo_id' => 1,
             'secretaria_id' => 1,
@@ -98,7 +96,6 @@ class EquipamentoServiceTest extends TestCase
         $svc = new \App\Services\EquipamentoService($this->db);
         $fields = $svc->extractCommonData([
             'status_id' => 1,
-            'procedimento_id' => 1,
             'regiao_id' => 1,
             'tipo_id' => 1,
             'secretaria_id' => 1,
@@ -206,7 +203,6 @@ class EquipamentoServiceTest extends TestCase
         // Fixture: dados reais de equipamento com todos os campos
         $data = [
             "status_id" => 2,
-            "procedimento_id" => 1,
             "regiao_id" => 1,
             "tipo_id" => 2,
             "tipo_camera" => 1,
@@ -238,7 +234,7 @@ class EquipamentoServiceTest extends TestCase
         $this->assertIsArray($fields);
         // Verifica campos críticos
         $this->assertEquals(2, $fields["status_id"]);
-        $this->assertEquals(1, $fields["procedimento_id"]);
+        $this->assertArrayNotHasKey("procedimento_id", $fields);
         $this->assertEquals("192.168.15.100", $fields["normalized_ip"]);
         $this->assertEquals("PAT-1234-XYZ", $fields["patrimonio"]);
     }
