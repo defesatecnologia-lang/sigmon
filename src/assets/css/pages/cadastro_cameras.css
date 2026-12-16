@@ -105,5 +105,12 @@ body.dark-mode .camera-cadastro-page .alarme-check-wrapper.alarme-ativo {
 .autocomplete-dropdown-camera .dropdown-item:last-child { border-bottom: none; }
 .autocomplete-dropdown-camera .dropdown-item:hover,
 .autocomplete-dropdown-camera .dropdown-item.active { background: #e9ecef; }
+.autocomplete-dropdown-camera .autocomplete-item-detail {
+    font-size: .75rem;
+    color: #6c757d;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 
 

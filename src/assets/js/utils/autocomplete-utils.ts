@@ -10,6 +10,10 @@ export interface AutocompleteOptions {
   debounceMs?: number;
   dropdownClass?: string;
   extraParams?: () => string;
+  /** Texto principal do item no dropdown (padrao: item.nome). */
+  label?: (item: AutocompleteItem) => string;
+  /** Linha secundaria discreta sob o rotulo (ex.: endereco do local). */
+  detail?: (item: AutocompleteItem) => string | null;
   onSelect?: (item: AutocompleteItem, input: HTMLInputElement) => void;
 }
 
@@ -23,6 +27,8 @@ export function initAutocomplete(options: AutocompleteOptions): void {
       debounceMs = 300,
       dropdownClass = 'autocomplete-dropdown',
       extraParams,
+      label,
+      detail,
       onSelect,
       apiUrlBase,
     } = options;
@@ -54,7 +60,14 @@ export function initAutocomplete(options: AutocompleteOptions): void {
               items.forEach((item: AutocompleteItem) => {
                 const el = document.createElement('div');
                 el.className = 'dropdown-item';
-                el.textContent = item.nome;
+                el.textContent = label ? label(item) : item.nome;
+                const detalhe = detail ? detail(item) : null;
+                if (detalhe) {
+                  const sub = document.createElement('div');
+                  sub.className = 'autocomplete-item-detail';
+                  sub.textContent = detalhe;
+                  el.appendChild(sub);
+                }
                 el.dataset.value = item.nome;
                 el.addEventListener('click', () => {
                   input.value = el.dataset.value ?? '';

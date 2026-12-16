@@ -49,4 +49,26 @@ class ApiLocaisSoftDeleteTest extends TestCase
             'A condicao l.deleted_at IS NULL deve fazer parte do array $where (AND), nao de um bloco condicional.'
         );
     }
+
+    public function testConsultaRetornaDadosCompletosDoLocalParaPreenchimento(): void
+    {
+        // O autocomplete de Nome/Local (cadastro de cameras) preenche o
+        // formulario a partir do item selecionado: endereco completo,
+        // tipo/regiao/secretaria, coordenadas e central de alarme.
+        foreach ([
+            'l.tem_alarme',
+            'l.alarme_conta',
+            'l.horario_funcionamento',
+            'sec.nome AS secretaria_nome',
+            'tl.nome AS tipo_local_nome',
+            'LEFT JOIN secretarias sec',
+            'LEFT JOIN tipos_locais tl',
+        ] as $trecho) {
+            $this->assertStringContainsString(
+                $trecho,
+                $this->source,
+                "api_locais deve selecionar/juntar '{$trecho}' para o autopreenchimento do local."
+            );
+        }
+    }
 }

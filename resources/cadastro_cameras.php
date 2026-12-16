@@ -121,6 +121,7 @@ unset($_SESSION['form_data']);
                                             autocomplete="off">
                                     </div>
                                     <div class="invalid-feedback">Informe o nome/local da câmera</div>
+                                    <div class="form-text">Comece a digitar para buscar um local já cadastrado e preencher o endereço automaticamente.</div>
                                 </div>
 
                                 <div class="col-md-6">

@@ -915,10 +915,31 @@ export class CadastroCamera {
 }
 
 function carregarDadosLocal(d: Record<string, unknown>): void {
-    const setVal = (name: string, val: unknown) => {
-        const el = document.querySelector(`[name="${name}"]`) as HTMLInputElement | HTMLSelectElement | null;
-        if (el && val) el.value = String(val);
+    const campo = (name: string): HTMLInputElement | HTMLSelectElement | null =>
+        document.querySelector(`[name="${name}"]`) as HTMLInputElement | HTMLSelectElement | null;
+
+    // Preenche com o dado do local selecionado (limpa o campo quando o local
+    // nao tem o dado, para nao restar endereco de um local anterior) e
+    // reflete o estado de validacao sem disparar blur (que chamaria a
+    // busca de CEP e sobrescreveria o endereco do local).
+    const setVal = (name: string, val: unknown, notificar = true): void => {
+        if (val === undefined) return;
+        const el = campo(name);
+        if (!el) return;
+        el.value = val === null ? '' : String(val);
+        if (el.value.trim()) {
+            el.classList.remove('is-invalid');
+            el.classList.add('is-valid');
+        } else {
+            el.classList.remove('is-valid', 'is-invalid');
+        }
+        if (notificar) {
+            el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+        }
     };
+
+    // Sem notificar: o listener de change do Tipo de Local limpa o nome digitado.
+    setVal('tipo_local_id', d.tipo_local_id, false);
     setVal('descricao_posicao', d.descricao_posicao);
     setVal('regiao_id', d.regiao_id);
     setVal('secretaria_id', d.secretaria_id);
@@ -930,9 +951,43 @@ function carregarDadosLocal(d: Record<string, unknown>): void {
     setVal('logradouro', d.logradouro);
     setVal('numero', d.numero);
     if (d.latitude && d.longitude) {
-        const coord = document.querySelector('[name="coordenadas"]') as HTMLInputElement | null;
-        if (coord) coord.value = d.latitude + ', ' + d.longitude;
+        setVal('coordenadas', `${d.latitude}, ${d.longitude}`);
     }
+
+    // Central de alarme do local: marca o checkbox (exibe o campo da conta)
+    // e so depois preenche a conta (desmarcar limpa o campo no toggle).
+    const temAlarmeEl = document.getElementById('temAlarme') as HTMLInputElement | null;
+    if (temAlarmeEl && d.tem_alarme !== undefined) {
+        temAlarmeEl.checked = d.tem_alarme === 1 || d.tem_alarme === '1' || d.tem_alarme === true;
+        temAlarmeEl.dispatchEvent(new Event('change', { bubbles: true }));
+        if (temAlarmeEl.checked) {
+            setVal('alarme_conta', d.alarme_conta);
+        }
+    }
+
+    if (typeof window.showToast === 'function') {
+        window.showToast('Dados do local cadastrado preenchidos.', 'success');
+    }
+}
+
+function detalheLocal(item: AutocompleteItem): string | null {
+    const texto = (val: unknown): string => (val === null || val === undefined ? '' : String(val).trim());
+    const partes: string[] = [];
+
+    const viaNumero: string[] = [];
+    if (texto(item.logradouro)) viaNumero.push(texto(item.logradouro));
+    if (texto(item.numero)) viaNumero.push(`nº ${texto(item.numero)}`);
+    if (viaNumero.length > 0) partes.push(viaNumero.join(', '));
+    if (texto(item.bairro)) partes.push(texto(item.bairro));
+
+    const cidadeUf: string[] = [];
+    if (texto(item.cidade)) cidadeUf.push(texto(item.cidade));
+    if (texto(item.uf)) cidadeUf.push(texto(item.uf));
+    if (cidadeUf.length > 0) partes.push(cidadeUf.join('/'));
+    if (texto(item.regiao_nome)) partes.push(texto(item.regiao_nome));
+    if (texto(item.secretaria_nome)) partes.push(texto(item.secretaria_nome));
+
+    return partes.length > 0 ? partes.join(' • ') : null;
 }
 
 function onReady(): void {
@@ -976,7 +1031,9 @@ function onReady(): void {
     initAutocomplete({
         inputId: 'nome_local',
         apiUrlBase: window.APP_API_BASE + 'api_locais',
+        minLength: 2,
         dropdownClass: 'autocomplete-dropdown-camera',
+        detail: detalheLocal,
         extraParams: () => '&tipo_local_id=' + (tipoSelect ? parseInt(tipoSelect.value, 10) || 0 : 0),
         onSelect: (item: AutocompleteItem) => {
             const data: Record<string, unknown> = { ...item };
