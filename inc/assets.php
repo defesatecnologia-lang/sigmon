@@ -76,13 +76,43 @@ function vite_css(): ?string
 function vite_page_css(string $entryName): void
 {
     $manifest = vite_manifest();
-    foreach ($manifest as $entry) {
-        if (!empty($entry['isEntry']) && ($entry['name'] ?? '') === $entryName && !empty($entry['css'])) {
-            foreach ($entry['css'] as $css) {
-                echo '<link rel="stylesheet" href="' . htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') . '/' . $css . '">' . "\n";
-            }
+    $entryKey = null;
+    foreach ($manifest as $key => $entry) {
+        if (!empty($entry['isEntry']) && ($entry['name'] ?? '') === $entryName) {
+            $entryKey = $key;
+            break;
+        }
+    }
+    if ($entryKey === null) {
+        return;
+    }
+
+    // Inclui tambem o CSS dos chunks importados (ex.: relatorios_print.css,
+    // extraido pelo Vite para um chunk compartilhado e nao listado no css
+    // da entrada). Sem isso, paginas como as de relatorios perdiam o CSS
+    // de impressao e o logo aparecia em tamanho natural.
+    $cssFiles = [];
+    $seenCss = [];
+    $visited = [];
+    $collect = function ($key) use (&$collect, &$cssFiles, &$seenCss, &$visited, $manifest): void {
+        if (isset($visited[$key]) || !isset($manifest[$key])) {
             return;
         }
+        $visited[$key] = true;
+        foreach ($manifest[$key]['imports'] ?? [] as $importKey) {
+            $collect($importKey);
+        }
+        foreach ($manifest[$key]['css'] ?? [] as $css) {
+            if (!isset($seenCss[$css])) {
+                $seenCss[$css] = true;
+                $cssFiles[] = $css;
+            }
+        }
+    };
+    $collect($entryKey);
+
+    foreach ($cssFiles as $css) {
+        echo '<link rel="stylesheet" href="' . htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') . '/' . $css . '">' . "\n";
     }
 }
 

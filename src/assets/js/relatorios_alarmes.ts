@@ -1,6 +1,7 @@
 import { bindAppReady } from './utils/app-ready';
 import { escapeHtml } from './utils/html';
 import { initReportPrinting } from './utils/report-print';
+import { abrirJanelaRelatorio, escreverRelatorioNaJanela } from './utils/report-window';
 
 bindAppReady(function (): void {
   if (!document.body.classList.contains('page-relatorios_alarmes')) return;
@@ -45,7 +46,7 @@ bindAppReady(function (): void {
     return '';
   }
 
-  function construirQueryString(filtros: Record<string, string>, pagina: number = 1): string {
+  function construirQueryString(filtros: Record<string, string>, pagina: number = 1, porPagina: number = itensPorPagina): string {
     const params = new URLSearchParams();
 
     if (filtros.status) params.append('status', filtros.status);
@@ -53,9 +54,103 @@ bindAppReady(function (): void {
     if (filtros.conta) params.append('conta', filtros.conta);
 
     params.append('page_num', String(pagina));
-    params.append('per_page', String(itensPorPagina));
+    params.append('per_page', String(porPagina));
 
     return params.toString();
+  }
+
+  function lerFiltrosRelatorio(): Record<string, string> {
+    return {
+      conta: (document.getElementById('conta') as HTMLInputElement).value,
+      status: (document.getElementById('status') as HTMLSelectElement).value,
+      regiao: (document.getElementById('regiao') as HTMLSelectElement).value
+    };
+  }
+
+  // Busca TODOS os registros dos filtros atuais (pagina todas as paginas
+  // da API), como o fetchHistoricoCompleto() das manutencoes. O relatorio
+  // gerado na nova janela nao fica limitado aos 50 da pagina exibida.
+  async function buscarTodosRegistrosRelatorio(): Promise<Array<Record<string, unknown>>> {
+    const filtros = lerFiltrosRelatorio();
+    const todos: Array<Record<string, unknown>> = [];
+    let pagina = 1;
+    let totalPaginas = 1;
+
+    do {
+      const queryString = construirQueryString(filtros, pagina, 100);
+      const response = await fetchWithTimeout(`${apiUrl}&${queryString}`, {
+        credentials: 'same-origin',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      if (!response.ok) {
+        throw new Error(`Erro HTTP: ${response.status}`);
+      }
+      const data = await response.json() as Record<string, unknown>;
+      if (!data || !data.success) {
+        throw new Error((data && (data.error as string)) || 'Erro ao carregar dados do relatório.');
+      }
+      const lote = Array.isArray(data.data) ? data.data as Array<Record<string, unknown>> : [];
+      todos.push(...lote);
+      const paginacao = (data.pagination || {}) as Record<string, unknown>;
+      totalPaginas = Number(paginacao.total_pages || 1);
+      pagina += 1;
+    } while (pagina <= totalPaginas);
+
+    return todos;
+  }
+
+  async function gerarRelatorio(): Promise<void> {
+    // Abre a janela na hora (gesto do usuario) e busca os dados em seguida.
+    const janela = abrirJanelaRelatorio();
+    if (!janela) {
+      window.showToast('Permita pop-ups para gerar o relatório.', 'warning');
+      return;
+    }
+
+    mostrarLoading(true);
+    try {
+      const todos = await buscarTodosRegistrosRelatorio();
+      if (todos.length === 0) {
+        janela.close();
+        window.showToast('Nenhum registro para gerar relatório com os filtros aplicados.', 'warning');
+        return;
+      }
+
+      const colunas: string[] = [];
+      document.querySelectorAll('#tabelaResultados thead th').forEach((th) => {
+        if (!th.classList.contains('column-hidden')) {
+          colunas.push((th as HTMLElement).textContent!.trim());
+        }
+      });
+      const linhas = todos.map((item) => colunas.map((coluna) => {
+        const accessor = (CAMPO_POR_HEADER as Record<string, (d: Record<string, unknown>) => string>)[coluna];
+        return accessor ? String(accessor(item) ?? '') : '';
+      }));
+
+      const filtrosTexto: string[] = [];
+      const conta = (document.getElementById('conta') as HTMLInputElement).value.trim();
+      if (conta) filtrosTexto.push(`Conta: ${conta}`);
+      const statusSelect = document.getElementById('status') as HTMLSelectElement;
+      if (statusSelect.value) filtrosTexto.push(`Status: ${statusSelect.options[statusSelect.selectedIndex]?.text || ''}`);
+      const regiaoSelect = document.getElementById('regiao') as HTMLSelectElement;
+      if (regiaoSelect.value) filtrosTexto.push(`Região: ${regiaoSelect.options[regiaoSelect.selectedIndex]?.text || ''}`);
+
+      escreverRelatorioNaJanela(janela, {
+        titulo: 'Relatório de Alarmes',
+        meta: `Gerado em: ${new Date().toLocaleString('pt-BR')} | Registros: ${todos.length}` + (filtrosTexto.length ? ` | Filtros: ${filtrosTexto.join(' | ')}` : ''),
+        colunas,
+        linhas
+      });
+      mostrarMensagemSucesso('Relatório gerado com sucesso.');
+    } catch (error) {
+      console.error('Erro ao gerar relatório:', error);
+      janela.close();
+      window.showToast('Erro ao gerar relatório: ' + (error as Error).message, 'danger');
+    } finally {
+      mostrarLoading(false);
+    }
   }
 
   let _buscando = false;
@@ -460,7 +555,7 @@ bindAppReady(function (): void {
     'PGM1': d => (d.pgm1 as string || ''),
     'PGM2': d => (d.pgm2 as string || ''),
     'MAC': d => (d.mac as string || ''),
-    'Modelo Central': d => (d.modelo_central as string || ''),
+    'Central': d => (d.modelo_central as string || ''),
     'Qtd Repetidor': d => (d.quant_repetidor as string || ''),
     'Qtd Sensores': d => (d.qtde_sensores as string || ''),
     'IP DVR': d => (d.ip_dvr as string || ''),
@@ -487,6 +582,10 @@ bindAppReady(function (): void {
 
   btnExportar.addEventListener('click', function () {
     exportarDados();
+  });
+
+  (document.getElementById('btnGerarRelatorio') as HTMLButtonElement | null)?.addEventListener('click', function () {
+    void gerarRelatorio();
   });
 
   paginacao.addEventListener('click', function (e: Event) {

@@ -68,8 +68,11 @@ try {
                     <button type="button" id="btnLimpar" class="btn btn-secondary">
                         <i class="fas fa-broom me-1"></i>Limpar Filtros
                     </button>
+                    <button type="button" id="btnGerarRelatorio" class="btn btn-primary">
+                        <i class="fas fa-file-export me-1"></i>Gerar Relatório
+                    </button>
                     <button type="button" id="btnExportar" class="btn btn-success">
-                        <i class="fas fa-file-export me-1"></i>Exportar
+                        <i class="fas fa-file-csv me-1"></i>Exportar CSV
                     </button>
                     <button type="button" id="btnImprimir" class="btn btn-outline-primary">
                         <i class="fas fa-print me-1"></i>Imprimir
@@ -90,7 +93,7 @@ try {
     </div>
 
     <header class="report-print-header" aria-label="Cabeçalho do relatório">
-        <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/tela_fundo-640.webp" alt="">
+        <img src="<?= htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8') ?>/images/tela_fundo-640.webp" alt="" width="44" height="52">
         <div>
             <div class="report-print-orgao">Guarda Municipal de Londrina</div>
             <h1>Relatório de Alarmes</h1>

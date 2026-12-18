@@ -2,6 +2,14 @@
     display: none;
 }
 
+.report-print-header img {
+    width: auto;
+    max-width: 120px;
+    height: 52px;
+    max-height: 52px;
+    object-fit: contain;
+}
+
 @page {
     size: A4 portrait;
     margin: 8mm;
@@ -47,7 +55,9 @@
 
     .report-print-header img {
         width: auto;
-        height: 16mm;
+        max-width: 35mm;
+        height: 14mm;
+        max-height: 14mm;
         object-fit: contain;
     }
 
