@@ -186,6 +186,34 @@ curl -k https://localhost/                     # 200 (front controller)
 curl -I http://localhost/                      # 301 -> https
 ```
 
+## Backup diário
+
+O `scripts/backup.sh` (executado **no host**, via cron) faz o dump do
+MySQL (`sigmon-db_<data>.sql.gz`) e empacota os uploads
+(`sigmon-uploads_<data>.tar.gz`), com retenção de 7 dias.
+
+Destino padrão em produção: **`/mnt/sstv-dados/Backup-Sistemas/Sigmon`**
+(pasta local no servidor, no disco de dados). A partir dela o backup é
+sincronizado para outro servidor por processo externo (o script não
+sincroniza). Se `/mnt/sstv-dados` não estiver montado, o script aborta
+em vez de gravar no disco de sistema.
+
+```bash
+# Preparação (uma vez) e teste manual
+sudo mkdir -p /mnt/sstv-dados/Backup-Sistemas/Sigmon
+cd /opt/sigmon && ./scripts/backup.sh
+
+# Cron diário às 02:00 (crontab -e)
+# 0 2 * * * cd /opt/sigmon && BACKUP_DIR=/mnt/sstv-dados/Backup-Sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
+
+ls -lh /mnt/sstv-dados/Backup-Sistemas/Sigmon
+tail -f /var/log/sigmon-backup.log
+```
+
+O script não lê o `.env` do compose: `BACKUP_DIR`/`RETENTION_DAYS` são
+definidos no ambiente/cron (valores de referência em `.env.prod.example`,
+seção Backup).
+
 ### `sigmon-db-1` unhealthy na primeira subida
 
 Se o `db` fica `unhealthy` e o `app` não inicia (`condition: service_healthy`),

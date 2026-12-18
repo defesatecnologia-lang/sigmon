@@ -11,22 +11,35 @@
 #
 # Variáveis:
 #   COMPOSE_FILE    Arquivo compose a usar (default: docker-compose.prod.yml)
-#   BACKUP_DIR      Diretório de destino  (default: /opt/backups/sigmon)
+#   BACKUP_DIR      Diretório de destino  (default: /mnt/sstv-dados/Backup-Sistemas/Sigmon)
 #   RETENTION_DAYS  Dias de retenção      (default: 7)
 #
+# Destino padrão: pasta local no servidor de produção (disco de dados em
+# /mnt/sstv-dados). A sincronização para outro servidor é externa ao
+# script. O script roda no HOST (não lê o .env do compose): defina as
+# variáveis no cron ou no ambiente do shell.
+#
 # Cron (diário às 02:00, executar na raiz do projeto):
-#   0 2 * * * cd /opt/sigmon && ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
+#   0 2 * * * cd /opt/sigmon && BACKUP_DIR=/mnt/sstv-dados/Backup-Sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
 # ============================================
 set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
-BACKUP_DIR="${BACKUP_DIR:-/opt/backups/sigmon}"
+BACKUP_DIR="${BACKUP_DIR:-/mnt/sstv-dados/Backup-Sistemas/Sigmon}"
 RETENTION_DAYS="${RETENTION_DAYS:-7}"
 DATE="$(date +%Y%m%d_%H%M%S)"
 LOG_FILE="${BACKUP_DIR}/backup.log"
 
 if [ ! -f "$COMPOSE_FILE" ]; then
     echo "ERRO: $COMPOSE_FILE não encontrado (execute a partir da raiz do projeto)." >&2
+    exit 1
+fi
+
+# O destino fica no disco de dados montado em /mnt/sstv-dados. Se o disco
+# não estiver montado, aborta em vez de criar a pasta no disco de sistema
+# (backup "concluído" no lugar errado).
+if [[ "$BACKUP_DIR" == /mnt/sstv-dados/* ]] && ! mountpoint -q /mnt/sstv-dados; then
+    echo "ERRO: /mnt/sstv-dados não está montado; backup abortado." >&2
     exit 1
 fi
 
