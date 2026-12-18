@@ -194,8 +194,6 @@ requererAcesso('user');
             <div class="row">
                 <!-- M&oacute;dulos do Sistema -->
                 <div class="col-lg-6 col-12 mb-3">
-                    <h5 class="mb-3"><i class="fas fa-video me-2 text-primary"></i>C&acirc;meras</h5>
-
                     <div class="dashboard-card">
                         <div class="card-body text-center p-4">
                             <div class="text-primary card-icon">
@@ -211,23 +209,6 @@ requererAcesso('user');
 
                     <div class="dashboard-card">
                         <div class="card-body text-center p-4">
-                            <div class="text-success card-icon">
-                                <i class="fas fa-clipboard-list"></i>
-                            </div>
-                            <h5 class="card-title">Relat&oacute;rio Di&aacute;rio de Turno</h5>
-                            <p class="card-text">Registre os acontecimentos de cada turno (diurno/noturno), ocorr&ecirc;ncias e a passagem para o pr&oacute;ximo turno</p>
-                            <a href="?page=relatorio_diario" class="btn btn-success w-100">
-                                <i class="fas fa-clipboard-list me-2"></i>Abrir Relat&oacute;rio
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-6 col-12 mb-3">
-                    <h5 class="mb-3"><i class="fas fa-bell me-2 text-danger"></i>Alarmes</h5>
-
-                    <div class="dashboard-card">
-                        <div class="card-body text-center p-4">
                             <div class="text-danger card-icon">
                                 <i class="fas fa-gauge-high"></i>
                             </div>
@@ -235,6 +216,21 @@ requererAcesso('user');
                             <p class="card-text">Vis&atilde;o geral dos alarmes, status, cadastro, manuten&ccedil;&atilde;o e relat&oacute;rios</p>
                             <a href="?page=controle&amp;modulo=alarmes" class="btn btn-danger w-100">
                                 <i class="fas fa-gauge-high me-2"></i>Acessar Painel
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6 col-12 mb-3">
+                    <div class="dashboard-card">
+                        <div class="card-body text-center p-4">
+                            <div class="text-success card-icon">
+                                <i class="fas fa-clipboard-list"></i>
+                            </div>
+                            <h5 class="card-title">Relat&oacute;rio Di&aacute;rio de Turno</h5>
+                            <p class="card-text">Registre os acontecimentos de cada turno (diurno/noturno), ocorr&ecirc;ncias e a passagem para o pr&oacute;ximo turno</p>
+                            <a href="?page=relatorio_diario" class="btn btn-success w-100">
+                                <i class="fas fa-clipboard-list me-2"></i>Abrir Relat&oacute;rio
                             </a>
                         </div>
                     </div>

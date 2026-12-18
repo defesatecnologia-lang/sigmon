@@ -1,5 +1,6 @@
 import { bindAppReady } from './utils/app-ready';
 import { escapeHtml } from './utils/html';
+import { initReportPrinting } from './utils/report-print';
 
 bindAppReady(function (): void {
   if (!document.body.classList.contains('page-relatorios_alarmes')) return;
@@ -16,6 +17,7 @@ bindAppReady(function (): void {
   let paginaAtual: number = 1;
   let totalItens: number = 0;
   let dadosAtuais: Array<Record<string, unknown>> = [];
+  initReportPrinting(() => dadosAtuais.length, () => totalItens);
 
   function mostrarLoading(mostrar: boolean): void {
     if (mostrar) {

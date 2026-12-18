@@ -46,7 +46,7 @@ $regiaoList = array_map(fn($r) => (array)$r, $lookup->getRegioesList());
                             <input type="number" id="filtroConta" class="form-control" placeholder="Conta">
                         </div>
                         <div class="col-md-2 d-grid align-self-end">
-                            <button type="button" class="btn btn-outline-primary" id="btnBuscar"><i class="fas fa-search me-1"></i>Buscar</button>
+                            <button type="button" class="btn btn-primary" id="btnBuscar"><i class="fas fa-search me-1"></i>Buscar</button>
                         </div>
                         <div class="col-md-4 d-flex justify-content-end align-items-end gap-2">
                             <a href="?page=cadastro_alarmes" class="btn btn-success"><i class="fas fa-plus me-1"></i>Novo alarme</a>

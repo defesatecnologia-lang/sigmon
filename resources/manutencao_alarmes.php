@@ -55,7 +55,7 @@ requererAcesso('user');
                     </select>
                 </div>
                 <div class="col-md-3 col-lg-3 d-grid align-self-end">
-                    <button type="button" class="btn btn-outline-primary" id="btnBuscarAlarmeLista">
+                    <button type="button" class="btn btn-primary" id="btnBuscarAlarmeLista">
                         <i class="fas fa-search me-1"></i>Buscar alarme
                     </button>
                 </div>
@@ -224,7 +224,7 @@ requererAcesso('user');
         <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h5 class="mb-0"><i class="fas fa-history me-2"></i>Ordens de Serviço Realizadas</h5>
             <div class="d-flex gap-2">
-                <button type="button" class="btn btn-outline-primary btn-sm" id="btnFiltrarHistorico">
+                <button type="button" class="btn btn-primary btn-sm" id="btnFiltrarHistorico">
                     <i class="fas fa-filter me-1"></i>Filtrar pelo alarme selecionado
                 </button>
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="btnLimparFiltroHistorico">
@@ -234,10 +234,10 @@ requererAcesso('user');
         </div>
         <div class="card-body">
             <div class="row g-2 mb-3">
-                <div class="col-md-5">
+                <div class="col-md-3">
                     <label for="filtroBuscaHistorico" class="form-label">Busca no histórico</label>
                     <input type="text" id="filtroBuscaHistorico" class="form-control"
-                        placeholder="Buscar por descrição, técnico, conta, alarme, IP, série, usuário, procedimento...">
+                        placeholder="Buscar por número da OS ou conta...">
                 </div>
                 <div class="col-md-3">
                     <label for="dataInicialHist" class="form-label">Data inicial</label>
@@ -247,7 +247,7 @@ requererAcesso('user');
                     <label for="dataFinalHist" class="form-label">Data final</label>
                     <input type="date" id="dataFinalHist" class="form-control">
                 </div>
-                <div class="col-md-1">
+                <div class="col-md-3">
                     <label for="historicoPerPageHist" class="form-label">Registros/pág</label>
                     <select id="historicoPerPageHist" class="form-select">
                         <option value="10">10</option>

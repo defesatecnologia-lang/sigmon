@@ -333,7 +333,7 @@ unset($_SESSION['form_data']);
                                         <input type="text" name="cep" id="cep" class="form-control"
                                             value="<?= htmlspecialchars($formData['cep'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                             placeholder="00000-000" maxlength="9">
-                                        <button type="button" class="btn btn-outline-primary" id="btnBuscarCep">
+                                        <button type="button" class="btn btn-primary" id="btnBuscarCep">
                                             Buscar
                                         </button>
                                     </div>
@@ -404,7 +404,7 @@ unset($_SESSION['form_data']);
                                         <input type="text" name="coordenadas" id="coordenadas" class="form-control"
                                             value="<?= htmlspecialchars($formData['coordenadas'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                             placeholder="Latitude, Longitude">
-                                        <button type="button" class="btn btn-outline-primary" id="btnBuscarCoordenadas">
+                                        <button type="button" class="btn btn-primary" id="btnBuscarCoordenadas">
                                             Buscar
                                         </button>
                                     </div>
