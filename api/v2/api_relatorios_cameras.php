@@ -55,6 +55,12 @@ try {
         $params[':regiao'] = (int)$_GET['regiao'];
     }
 
+    $tipoLocalId = (int)($_GET['tipo_local_id'] ?? 0);
+    if ($tipoLocalId > 0) {
+        $whereParts[] = "l.tipo_local_id = :tipo_local_id";
+        $params[':tipo_local_id'] = $tipoLocalId;
+    }
+
     if (!empty($_GET['pesquisa'])) {
         $pesquisaTrim = trim($_GET['pesquisa']);
         $likeSafe = str_replace(['%', '_'], ['\%', '\_'], $pesquisaTrim);
@@ -78,6 +84,7 @@ try {
         $_GET['local'] ?? '',
         $_GET['regiao'] ?? '',
         $_GET['pesquisa'] ?? '',
+        $_GET['tipo_local_id'] ?? '',
     ];
     $relatorioCacheKey = 'rel_cameras:' . md5(implode('|', $relatorioCacheKeyParts));
 
@@ -106,8 +113,12 @@ try {
         {$whereSql}
     ";
 
+    // O COUNT nao usa os 14 JOINs da consulta principal, mas o filtro por
+    // tipo de local referencia a tabela de locais: nesse caso o join
+    // (chave primaria) entra so no COUNT.
     $countBaseFrom = "
         FROM equipamentos e
+        " . ($tipoLocalId > 0 ? "LEFT JOIN locais l ON l.id = e.local_id" : "") . "
         {$whereSql}
     ";
 

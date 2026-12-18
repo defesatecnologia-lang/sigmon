@@ -15,6 +15,7 @@ try {
         'per_page' => 'numeric|min:1|max:100',
         'status' => 'string|max:50',
         'regiao' => 'string|max:50',
+        'tipo_local_id' => 'numeric|min:0',
         'conta' => 'numeric|min:0',
         'nome' => 'string|max:100',
         'busca' => 'string|max:100',
@@ -40,6 +41,7 @@ try {
     $conta = trim((string)($_GET['conta'] ?? ''));
     $nome = trim((string)($_GET['nome'] ?? ''));
     $busca = trim((string)($_GET['busca'] ?? ''));
+    $tipoLocalId = (int)($_GET['tipo_local_id'] ?? 0);
 
     $db = db();
     $where = [];
@@ -61,7 +63,7 @@ try {
         'alarmes',
         (string)($usuarioSecretariaId ?? 0),
         resolveUserAccessLevel($_SESSION['usuario'] ?? null),
-        $id, $status, $regiao, $conta, $nome, $busca,
+        $id, $status, $regiao, $conta, $nome, $busca, $tipoLocalId,
         $page, $perPage,
     ]));
 
@@ -93,6 +95,12 @@ try {
     if ($conta !== '' && ctype_digit($conta)) {
         $where[] = 'a.conta = :conta';
         $params[':conta'] = (int)$conta;
+    }
+    if ($tipoLocalId > 0) {
+        // `l` e o local resolvido do alarme (join abaixo); o COUNT so
+        // inclui esse join quando o filtro e usado.
+        $where[] = 'l.tipo_local_id = :tipo_local_id';
+        $params[':tipo_local_id'] = $tipoLocalId;
     }
     if ($nome !== '') {
         $where[] = '(a.local LIKE :nome OR a.endereco LIKE :nome)';
@@ -152,7 +160,18 @@ try {
 
     $whereSql = empty($where) ? '' : ('WHERE ' . implode(' AND ', $where) . $extraJoinWhere);
 
-    $countSql = "SELECT COUNT(*) AS total FROM central_alarmes a {$extraJoins} {$whereSql}";
+    $localJoinSql = "LEFT JOIN locais l ON l.id = COALESCE(
+            a.alarme_local_id,
+            (SELECT lc.id FROM locais lc
+              WHERE lc.alarme_conta = a.conta AND lc.deleted_at IS NULL
+              ORDER BY lc.id DESC LIMIT 1),
+            (SELECT MIN(ln.id) FROM locais ln
+              WHERE ln.nome = a.local AND ln.deleted_at IS NULL
+              GROUP BY ln.nome
+              HAVING COUNT(*) = 1)
+        )";
+
+    $countSql = "SELECT COUNT(*) AS total FROM central_alarmes a {$extraJoins} " . ($tipoLocalId > 0 ? $localJoinSql : '') . " {$whereSql}";
     $countResult = $db->query($countSql, $params);
 
     if (!$countResult || $countResult['status'] !== 'success') {
@@ -204,16 +223,7 @@ try {
         FROM central_alarmes a
         LEFT JOIN status s ON a.status_id = s.id
         LEFT JOIN regioes r ON a.regiao_id = r.id
-        LEFT JOIN locais l ON l.id = COALESCE(
-            a.alarme_local_id,
-            (SELECT lc.id FROM locais lc
-              WHERE lc.alarme_conta = a.conta AND lc.deleted_at IS NULL
-              ORDER BY lc.id DESC LIMIT 1),
-            (SELECT MIN(ln.id) FROM locais ln
-              WHERE ln.nome = a.local AND ln.deleted_at IS NULL
-              GROUP BY ln.nome
-              HAVING COUNT(*) = 1)
-        )
+        {$localJoinSql}
         LEFT JOIN regioes rl ON rl.id = l.regiao_id
         LEFT JOIN catalogo_modelos_alarmes m ON m.id = a.modelo_alarme_id
         {$extraJoins}

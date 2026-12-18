@@ -14,10 +14,12 @@ try {
     $lookup = new LookupService();
     $statusList = $lookup->getStatusList();
     $regioesList = $lookup->getRegioesList();
+    $tiposLocaisList = $lookup->getTableData('tipos_locais');
 } catch (Exception $e) {
     error_log("Erro ao carregar dados para relatorio de cameras: " . $e->getMessage());
     $statusList = [];
     $regioesList = [];
+    $tiposLocaisList = [];
 }
 ?>
 
@@ -41,7 +43,7 @@ try {
 
         <form id="formFiltros">
             <div class="row g-3 align-items-end">
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label for="pesquisa" class="form-label">Busca principal</label>
                     <input type="text" class="form-control" id="pesquisa" name="pesquisa" placeholder="IP do equipamento">
                 </div>
@@ -56,12 +58,22 @@ try {
                     </select>
                 </div>
 
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label for="regiao" class="form-label">Região</label>
                     <select class="form-select" id="regiao" name="regiao">
                         <option value="">Todas</option>
                         <?php foreach ($regioesList as $regiao): ?>
                         <option value="<?= (int)$regiao->id ?>"><?= htmlspecialchars($regiao->nome, ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="tipo_local_id" class="form-label">Tipo Local</label>
+                    <select class="form-select" id="tipo_local_id" name="tipo_local_id">
+                        <option value="">Todos</option>
+                        <?php foreach ($tiposLocaisList as $tipoLocal): ?>
+                        <option value="<?= (int)$tipoLocal->id ?>"><?= htmlspecialchars($tipoLocal->nome, ENT_QUOTES, 'UTF-8') ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>

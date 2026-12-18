@@ -9,9 +9,11 @@ requererAcesso('supervisor');
 try {
     $lookup = new LookupService();
     $regioesList = $lookup->getRegioesList();
+    $tiposLocaisList = $lookup->getTableData('tipos_locais');
 } catch (Exception $e) {
     error_log("Erro ao carregar regioes para relatorio de alarmes: " . $e->getMessage());
     $regioesList = [];
+    $tiposLocaisList = [];
 }
 ?>
 
@@ -55,6 +57,16 @@ try {
                         <option value="">Todas</option>
                         <?php foreach ($regioesList as $regiao): ?>
                         <option value="<?= htmlspecialchars($regiao->nome, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($regiao->nome, ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label for="tipo_local_id" class="form-label">Tipo Local</label>
+                    <select class="form-select" id="tipo_local_id" name="tipo_local_id">
+                        <option value="">Todos</option>
+                        <?php foreach ($tiposLocaisList as $tipoLocal): ?>
+                        <option value="<?= (int)$tipoLocal->id ?>"><?= htmlspecialchars($tipoLocal->nome, ENT_QUOTES, 'UTF-8') ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
