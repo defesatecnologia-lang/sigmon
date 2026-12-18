@@ -201,10 +201,10 @@ em vez de gravar no disco de sistema.
 ```bash
 # Preparação (uma vez) e teste manual
 sudo mkdir -p /mnt/sstv-dados/Backup-Sistemas/Sigmon
-cd /opt/sigmon && ./scripts/backup.sh
+cd /opt/sistemas/sigmon && ./scripts/backup.sh
 
 # Cron diário às 02:00 (crontab -e)
-# 0 2 * * * cd /opt/sigmon && BACKUP_DIR=/mnt/sstv-dados/Backup-Sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
+# 0 2 * * * cd /opt/sistemas/sigmon && BACKUP_DIR=/mnt/sstv-dados/Backup-Sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
 
 ls -lh /mnt/sstv-dados/Backup-Sistemas/Sigmon
 tail -f /var/log/sigmon-backup.log

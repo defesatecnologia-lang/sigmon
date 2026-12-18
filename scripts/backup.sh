@@ -20,7 +20,7 @@
 # variáveis no cron ou no ambiente do shell.
 #
 # Cron (diário às 02:00, executar na raiz do projeto):
-#   0 2 * * * cd /opt/sigmon && BACKUP_DIR=/mnt/sstv-dados/Backup-Sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
+#   0 2 * * * cd /opt/sistemas/sigmon && BACKUP_DIR=/mnt/sstv-dados/Backup-Sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
 # ============================================
 set -euo pipefail
 
@@ -56,13 +56,16 @@ compose() {
 log "=== Iniciando backup SIGMON ($COMPOSE_FILE) ==="
 
 # --- Banco de dados ---------------------------------------------------------
-# As credenciais vêm do próprio container `db` (MYSQL_USER/MYSQL_PASSWORD/
-# MYSQL_DATABASE definidos no compose), evitando duplicar segredos no host.
+# Dump executado como root DENTRO do container `db` (MYSQL_ROOT_PASSWORD
+# definido no compose, nunca exposto no host): o usuário da aplicação
+# (cftv_user) não tem PROCESS/SHOW CREATE FUNCTION, necessários para
+# tablespaces e para dump das rotinas (ex.: proximo_codigo_equipamento()).
+# --no-tablespaces evita depender dessa informação no restore lógico.
 DB_FILE="${BACKUP_DIR}/sigmon-db_${DATE}.sql.gz"
 log "Dump do banco (serviço 'db')..."
 if ! compose exec -T db sh -c \
-    'MYSQL_PWD="$MYSQL_PASSWORD" exec mysqldump --single-transaction --quick --routines --triggers --events \
-        -u"${MYSQL_USER:-root}" "${MYSQL_DATABASE:-cftv_gml}"' \
+    'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump --single-transaction --quick --routines --triggers --events --no-tablespaces \
+        -uroot "${MYSQL_DATABASE:-cftv_gml}"' \
     | gzip > "$DB_FILE"; then
     log "ERRO: falha no dump do banco"
     rm -f "$DB_FILE"
