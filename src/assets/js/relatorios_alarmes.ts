@@ -51,6 +51,7 @@ bindAppReady(function (): void {
 
     if (filtros.status) params.append('status', filtros.status);
     if (filtros.regiao) params.append('regiao', filtros.regiao);
+    if (filtros.tipo_local) params.append('tipo_local_id', filtros.tipo_local);
     if (filtros.conta) params.append('conta', filtros.conta);
 
     params.append('page_num', String(pagina));
@@ -63,7 +64,8 @@ bindAppReady(function (): void {
     return {
       conta: (document.getElementById('conta') as HTMLInputElement).value,
       status: (document.getElementById('status') as HTMLSelectElement).value,
-      regiao: (document.getElementById('regiao') as HTMLSelectElement).value
+      regiao: (document.getElementById('regiao') as HTMLSelectElement).value,
+      tipo_local: (document.getElementById('tipo_local_id') as HTMLSelectElement | null)?.value || ''
     };
   }
 
@@ -136,6 +138,8 @@ bindAppReady(function (): void {
       if (statusSelect.value) filtrosTexto.push(`Status: ${statusSelect.options[statusSelect.selectedIndex]?.text || ''}`);
       const regiaoSelect = document.getElementById('regiao') as HTMLSelectElement;
       if (regiaoSelect.value) filtrosTexto.push(`Região: ${regiaoSelect.options[regiaoSelect.selectedIndex]?.text || ''}`);
+      const tipoLocalSelect = document.getElementById('tipo_local_id') as HTMLSelectElement | null;
+      if (tipoLocalSelect && tipoLocalSelect.value) filtrosTexto.push(`Tipo Local: ${tipoLocalSelect.options[tipoLocalSelect.selectedIndex]?.text || ''}`);
 
       escreverRelatorioNaJanela(janela, {
         titulo: 'Relatório de Alarmes',
@@ -164,7 +168,8 @@ bindAppReady(function (): void {
       const filtros: Record<string, string> = {
         conta: (document.getElementById('conta') as HTMLInputElement).value,
         status: (document.getElementById('status') as HTMLInputElement).value,
-        regiao: (document.getElementById('regiao') as HTMLInputElement).value
+        regiao: (document.getElementById('regiao') as HTMLInputElement).value,
+        tipo_local: (document.getElementById('tipo_local_id') as HTMLSelectElement | null)?.value || ''
       };
 
       const queryString = construirQueryString(filtros, pagina);
@@ -600,7 +605,7 @@ bindAppReady(function (): void {
     }
   });
 
-  ['status', 'regiao'].forEach(id => {
+  ['status', 'regiao', 'tipo_local_id'].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
       el.addEventListener('change', function () {

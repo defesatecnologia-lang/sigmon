@@ -55,6 +55,7 @@ bindAppReady(function (): void {
     if (filtros.pesquisa) params.append('pesquisa', filtros.pesquisa);
     if (filtros.status) params.append('status', filtros.status);
     if (filtros.regiao) params.append('regiao', filtros.regiao);
+    if (filtros.tipo_local) params.append('tipo_local_id', filtros.tipo_local);
     if (filtros.local) params.append('local', filtros.local);
 
     params.append('page_num', String(pagina));
@@ -68,6 +69,7 @@ bindAppReady(function (): void {
       pesquisa: (document.getElementById('pesquisa') as HTMLInputElement).value,
       status: (document.getElementById('status') as HTMLSelectElement).value,
       regiao: (document.getElementById('regiao') as HTMLSelectElement).value,
+      tipo_local: (document.getElementById('tipo_local_id') as HTMLSelectElement | null)?.value || '',
       local: (document.getElementById('local_id') as HTMLInputElement).value
     };
   }
@@ -136,6 +138,8 @@ bindAppReady(function (): void {
       if (statusSelect.value) filtrosTexto.push(`Status: ${statusSelect.options[statusSelect.selectedIndex]?.text || ''}`);
       const regiaoSelect = document.getElementById('regiao') as HTMLSelectElement;
       if (regiaoSelect.value) filtrosTexto.push(`Região: ${regiaoSelect.options[regiaoSelect.selectedIndex]?.text || ''}`);
+      const tipoLocalSelect = document.getElementById('tipo_local_id') as HTMLSelectElement | null;
+      if (tipoLocalSelect && tipoLocalSelect.value) filtrosTexto.push(`Tipo Local: ${tipoLocalSelect.options[tipoLocalSelect.selectedIndex]?.text || ''}`);
       const local = (document.getElementById('local') as HTMLInputElement).value.trim();
       if (local) filtrosTexto.push(`Local: ${local}`);
 
@@ -167,6 +171,7 @@ bindAppReady(function (): void {
         pesquisa: (document.getElementById('pesquisa') as HTMLInputElement).value,
         status: (document.getElementById('status') as HTMLSelectElement).value,
         regiao: (document.getElementById('regiao') as HTMLSelectElement).value,
+        tipo_local: (document.getElementById('tipo_local_id') as HTMLSelectElement | null)?.value || '',
         local: (document.getElementById('local_id') as HTMLInputElement).value
       };
 
@@ -677,7 +682,7 @@ bindAppReady(function (): void {
     }
   });
 
-  ['status', 'regiao'].forEach(id => {
+  ['status', 'regiao', 'tipo_local_id'].forEach(id => {
     document.getElementById(id)!.addEventListener('change', function () {
       buscarDados();
     });
