@@ -30,7 +30,7 @@
     "cssnano": "^10.1.1",
     "esbuild": "^0.28.1",
     "jsdom": "^31.2.0",
-    "postcss": "^8.5.34",
+    "postcss": "^8.5.35",
     "rimraf": "^6.1.4",
     "sass": "^1.108.2",
     "sass-embedded": "^1.109.0",
