@@ -5,6 +5,7 @@ import { preencherCamposLocal } from './utils/alarme-local-fill';
 import { initMacMask } from './utils/mac-mask';
 import { initNovoModeloAlarme } from './utils/modelo-alarme-modal';
 import { reportInvalidForm } from './utils/ui-utils';
+import { initCoordenadasAcoes } from './utils/coordenadas-acoes';
 
 (function (): void {
   let alarmes: Array<Record<string, unknown>> = [];
@@ -54,6 +55,17 @@ import { reportInvalidForm } from './utils/ui-utils';
         (field as HTMLInputElement).value = String(value);
       }
     });
+
+    // Campo somente-leitura (sem name, nao vai no payload): coordenadas do
+    // local vinculado, para copiar/abrir no mapa.
+    const coordEl = document.getElementById('coordenadasAlarme') as HTMLInputElement | null;
+    if (coordEl) {
+      const lat = alarme.latitude;
+      const lng = alarme.longitude;
+      coordEl.value = lat !== null && lat !== undefined && String(lat).trim() !== '' && lng !== null && lng !== undefined && String(lng).trim() !== ''
+        ? `${lat}, ${lng}`
+        : String(alarme.coordenadas ?? '');
+    }
 
     const idField = document.getElementById('alarme_id') as HTMLInputElement;
     if (idField) idField.value = String(alarme.id || '');
@@ -219,6 +231,7 @@ import { reportInvalidForm } from './utils/ui-utils';
     setupLocalAutocomplete();
     initMacMask(form);
     initNovoModeloAlarme();
+    initCoordenadasAcoes(form);
 
     try {
       await loadAlarmes();
