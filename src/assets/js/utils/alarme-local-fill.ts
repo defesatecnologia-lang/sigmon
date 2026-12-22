@@ -20,6 +20,10 @@ export function preencherCamposLocal(d: Record<string, unknown>): void {
   setVal('cep', d.cep)
   setVal('local_id', d.id)
 
+  const lat = asText(d.latitude)
+  const lng = asText(d.longitude)
+  setVal('coordenadasAlarme', lat !== '' && lng !== '' ? `${lat}, ${lng}` : d.coordenadas)
+
   // O nome do local normalmente ja foi preenchido pelo autocomplete, mas
   // mantemos aqui para quando os dados vierem de outra fonte.
   if (d.nome !== undefined && d.nome !== null) {
@@ -38,7 +42,7 @@ export function preencherCamposLocal(d: Record<string, unknown>): void {
   }
 
   // Notifica listeners (mascara/uppercase/dirty tracking) sobre o preenchimento.
-  ;['endereco', 'numero', 'bairro', 'cidade', 'uf', 'cep', 'local_id', 'nome_local'].forEach((id) => {
+  ;['endereco', 'numero', 'bairro', 'cidade', 'uf', 'cep', 'local_id', 'nome_local', 'coordenadasAlarme'].forEach((id) => {
     document.getElementById(id)?.dispatchEvent(new Event('input', { bubbles: true }))
   })
   regiaoSelect?.dispatchEvent(new Event('change', { bubbles: true }))

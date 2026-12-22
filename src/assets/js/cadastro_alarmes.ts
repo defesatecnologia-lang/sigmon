@@ -6,6 +6,7 @@ import { initMacMask } from './utils/mac-mask';
 import { initNovoModeloAlarme } from './utils/modelo-alarme-modal';
 import type { SuccessModalAction } from './utils/showSuccessModal';
 import { reportInvalidForm } from './utils/ui-utils';
+import { initCoordenadasAcoes } from './utils/coordenadas-acoes';
 
 (function (): void {
   let formDirty = false;
@@ -355,6 +356,7 @@ import { reportInvalidForm } from './utils/ui-utils';
     setupLocalAutocomplete();
     initMacMask(form);
     initNovoModeloAlarme();
+    initCoordenadasAcoes(form);
     form.addEventListener('submit', handleSubmit);
     document.getElementById('btnFinalizar')?.addEventListener('click', finalizarCadastro);
   }

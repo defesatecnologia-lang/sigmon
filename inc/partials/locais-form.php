@@ -198,22 +198,28 @@ $lchecked = function (string $key) use ($formData, $data): string {
     </div>
 
     <h5 class="border-bottom pb-2 mb-3"><i class="fas fa-globe me-2"></i>Geolocalizacao <small class="text-muted">(opcional)</small></h5>
-    <div class="row g-3 mb-4">
-        <div class="col-md-5">
+    <div class="row g-3 mb-4" data-coordenadas>
+        <div class="col-md-4">
             <label for="latitude" class="form-label">Latitude</label>
-            <input type="text" class="form-control form-control-sm" id="latitude" name="latitude"
+            <input type="text" class="form-control form-control-sm" id="latitude" name="latitude" data-coordenadas-lat
                 value="<?= $lf('latitude') ?>"
                 placeholder="-23.3103">
         </div>
-        <div class="col-md-5">
+        <div class="col-md-4">
             <label for="longitude" class="form-label">Longitude</label>
-            <input type="text" class="form-control form-control-sm" id="longitude" name="longitude"
+            <input type="text" class="form-control form-control-sm" id="longitude" name="longitude" data-coordenadas-lng
                 value="<?= $lf('longitude') ?>"
                 placeholder="-51.1628">
         </div>
-        <div class="col-md-2 d-flex align-items-end">
-            <button type="button" id="btnBuscarCoordenadas" class="btn btn-outline-info btn-sm w-100" title="Buscar coordenadas pelo endereço preenchido">
+        <div class="col-md-4 d-flex align-items-end gap-1">
+            <button type="button" id="btnBuscarCoordenadas" class="btn btn-outline-info btn-sm flex-grow-1" title="Buscar coordenadas pelo endereço preenchido">
                 <i class="fas fa-map-pin me-1"></i>Geo
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-coordenadas-copy title="Copiar coordenadas" aria-label="Copiar coordenadas">
+                <i class="fas fa-copy"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-coordenadas-mapa title="Abrir no mapa" aria-label="Abrir no mapa">
+                <i class="fas fa-map-marker-alt"></i>
             </button>
         </div>
     </div>
