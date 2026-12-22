@@ -60,25 +60,29 @@ class RelatorioTurnoService
         $this->db = $db ?? db();
     }
 
-    /**
-     * Determina o turno atual (12x36) com base na hora do servidor.
-     * DIURNO: 07:00 às 19:00. NOTURNO: 19:00 às 07:00.
-     */
+    /** Determina o relatório do expediente diurno da data atual. */
     public function turnoAtual(?\DateTimeImmutable $now = null): array
     {
         $now = $now ?? new \DateTimeImmutable('now', new \DateTimeZone(date_default_timezone_get()));
-        $hora = (int)$now->format('G');
+        return ['data' => $now->format('Y-m-d'), 'turno' => 'DIURNO'];
+    }
 
-        if ($hora >= 7 && $hora < 19) {
-            return ['data' => $now->format('Y-m-d'), 'turno' => 'DIURNO'];
+    /** Turno de expediente imediatamente anterior ao informado. */
+    public function turnoAnteriorInfo(string $data, string $turno): array
+    {
+        $turno = $this->normalizarTurno($turno);
+        $dataObj = \DateTimeImmutable::createFromFormat('!Y-m-d', $data);
+        if (!$dataObj || $dataObj->format('Y-m-d') !== $data) {
+            throw ServiceException::validation('Data inválida para consultar a passagem de turno.');
         }
 
-        // Turno noturno: começa no dia anterior se for madrugada (00h-07h)
-        $data = ($hora < 7)
-            ? $now->modify('-1 day')->format('Y-m-d')
-            : $now->format('Y-m-d');
-
-        return ['data' => $data, 'turno' => 'NOTURNO'];
+        // Há apenas expediente diurno. Segunda-feira recebe a passagem do
+        // sábado, pois domingo não tem expediente.
+        $diasParaVoltar = $dataObj->format('N') === '1' ? 2 : 1;
+        return [
+            'data' => $dataObj->modify('-' . $diasParaVoltar . ' days')->format('Y-m-d'),
+            'turno' => 'DIURNO',
+        ];
     }
 
     /**
@@ -144,6 +148,14 @@ class RelatorioTurnoService
     public function consultarRelatorio(string $data, string $turno, ?int $secretariaId = null): array
     {
         $turno = $this->normalizarTurno($turno);
+        $passagemAnterior = null;
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) === 1) {
+            try {
+                $passagemAnterior = $this->getPassagemTurnoAnterior($this->turnoAnteriorInfo($data, $turno));
+            } catch (ServiceException) {
+                // Mantém a consulta resiliente a datas inválidas vindas da URL.
+            }
+        }
 
         // Data inválida vinda da requisição não deve quebrar a consulta:
         // nesse caso o fechamento mensal usa o mês do turno atual.
@@ -160,6 +172,7 @@ class RelatorioTurnoService
                 'registros' => [],
                 'resumo'    => $this->resumoVazio(),
                 'pendencias_continuidade' => [],
+                'passagem_turno_anterior' => $passagemAnterior,
                 'historico' => $historico,
                 'historico_mes' => $intervaloMes['mes'],
             ];
@@ -173,9 +186,26 @@ class RelatorioTurnoService
             'registros' => $registros,
             'resumo'    => $resumo,
             'pendencias_continuidade' => $this->getPendenciasContinuidade((int)$relatorio->id, $secretariaId),
+            'passagem_turno_anterior' => $passagemAnterior,
             'historico' => $historico,
             'historico_mes' => $intervaloMes['mes'],
         ];
+    }
+
+    /** Busca a passagem salva no turno de expediente anterior. */
+    private function getPassagemTurnoAnterior(array $turno): ?object
+    {
+        $result = $this->db->query(
+            "SELECT rt.data, rt.turno, rt.passagem_turno, u.nome AS operador_nome
+             FROM relatorios_turno rt
+             JOIN usuarios u ON u.id = rt.operador_id
+             WHERE rt.data = ? AND rt.turno = ?
+             LIMIT 1",
+            [$turno['data'], $turno['turno']]
+        );
+
+        $relatorio = $result['data'][0] ?? null;
+        return $relatorio && !empty($relatorio->passagem_turno) ? $relatorio : null;
     }
 
     /**

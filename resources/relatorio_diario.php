@@ -30,6 +30,7 @@ $relatorio = null;
 $registros = [];
 $resumo = null;
 $pendencias = [];
+$passagemAnterior = null;
 $historico = [];
 
 try {
@@ -38,6 +39,7 @@ try {
     $registros = $dados['registros'];
     $resumo = $dados['resumo'];
     $pendencias = $dados['pendencias_continuidade'];
+    $passagemAnterior = $dados['passagem_turno_anterior'] ?? null;
     $historico = $dados['historico'];
 
     if ($relatorio === null) {
@@ -46,6 +48,7 @@ try {
         $registros = $dados['registros'];
         $resumo = $dados['resumo'];
         $pendencias = $dados['pendencias_continuidade'];
+        $passagemAnterior = $dados['passagem_turno_anterior'] ?? null;
         $historico = $dados['historico'];
     }
 
@@ -120,7 +123,6 @@ vite_page_js('relatorio-diario');
                 <label for="turnoSelecao" class="form-label">Turno</label>
                 <select class="form-select" id="turnoSelecao" name="turno">
                     <option value="DIURNO" <?= $turnoSelecionado === 'DIURNO' ? 'selected' : '' ?>>Diurno (07:00 às 19:00)</option>
-                    <option value="NOTURNO" <?= $turnoSelecionado === 'NOTURNO' ? 'selected' : '' ?>>Noturno (19:00 às 07:00)</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -164,6 +166,20 @@ vite_page_js('relatorio-diario');
                             <div><?= htmlspecialchars($relatorio->operador_nome ?? $relatorio->operador_usuario, ENT_QUOTES, 'UTF-8') ?></div>
                         </div>
                     </div>
+
+                    <?php if ($passagemAnterior): ?>
+                    <div class="alert alert-info mt-4 mb-0" role="note">
+                        <h6 class="alert-heading mb-1"><i class="fas fa-inbox me-1"></i>Passagem recebida do turno anterior</h6>
+                        <small class="d-block mb-2">
+                            <?= date('d/m/Y', strtotime($passagemAnterior->data)) ?> —
+                            <?= htmlspecialchars($passagemAnterior->turno, ENT_QUOTES, 'UTF-8') ?>
+                            <?php if (!empty($passagemAnterior->operador_nome)): ?>
+                                · <?= htmlspecialchars($passagemAnterior->operador_nome, ENT_QUOTES, 'UTF-8') ?>
+                            <?php endif; ?>
+                        </small>
+                        <div><?= nl2br(htmlspecialchars($passagemAnterior->passagem_turno, ENT_QUOTES, 'UTF-8')) ?></div>
+                    </div>
+                    <?php endif; ?>
 
                     <hr>
 
