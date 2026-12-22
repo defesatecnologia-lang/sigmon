@@ -50,6 +50,15 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@fullhuman/postcss-purgecss"
         update-types: ["version-update:semver-major"]
+      # Sass 2.x remove as funcoes globais de cor (red/green/blue) usadas pelo
+      # SCSS do Bootstrap 5.3 (bootstrap/scss/_functions.scss) e quebra o build:
+      # 'Undefined operation "red(#0d6efd) > 0"' (falha na PR #98). O Vite usa
+      # sass-embedded quando instalado; sem ele, sass 2.x quebra do mesmo jeito.
+      # Reavaliar quando o Bootstrap migrar para color.channel()/modulos @use.
+      - dependency-name: "sass"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "sass-embedded"
+        update-types: ["version-update:semver-major"]
     groups:
       dev-tools:
         patterns:
