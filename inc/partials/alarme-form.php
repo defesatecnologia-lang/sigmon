@@ -91,6 +91,20 @@ $isEdit = $modo === 'editar';
                     <label class="form-label">CEP</label>
                     <input type="text" name="cep" id="cep" class="form-control" maxlength="10">
                 </div>
+                <div class="col-md-4">
+                    <label class="form-label">Coordenadas</label>
+                    <div class="input-group" data-coordenadas>
+                        <input type="text" id="coordenadasAlarme" class="form-control" readonly data-coordenadas-input
+                            placeholder="Latitude, Longitude (do local)">
+                        <button type="button" class="btn btn-outline-secondary" data-coordenadas-copy title="Copiar coordenadas" aria-label="Copiar coordenadas">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" data-coordenadas-mapa title="Abrir no mapa" aria-label="Abrir no mapa">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </button>
+                    </div>
+                    <div class="form-text">Preenchido a partir do local selecionado.</div>
+                </div>
             </div>
         </div>
     </div>

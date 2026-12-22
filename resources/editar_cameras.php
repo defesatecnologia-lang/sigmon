@@ -311,7 +311,15 @@ try {
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Coordenadas</label>
-                                <input type="text" name="coordenadas" class="form-control" placeholder="Latitude, Longitude">
+                                <div class="input-group" data-coordenadas>
+                                    <input type="text" name="coordenadas" class="form-control" data-coordenadas-input placeholder="Latitude, Longitude">
+                                    <button type="button" class="btn btn-outline-secondary" data-coordenadas-copy title="Copiar coordenadas" aria-label="Copiar coordenadas">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" data-coordenadas-mapa title="Abrir no mapa" aria-label="Abrir no mapa">
+                                        <i class="fas fa-map-marker-alt"></i>
+                                    </button>
+                                </div>
                             </div>
                             </div></div></div>
 

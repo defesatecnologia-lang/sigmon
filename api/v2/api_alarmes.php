@@ -201,6 +201,8 @@ try {
             COALESCE(NULLIF(a.cidade, ''), NULLIF(l.cidade, '')) AS cidade,
             COALESCE(NULLIF(a.uf, ''), NULLIF(l.uf, '')) AS uf,
             COALESCE(NULLIF(a.cep, ''), NULLIF(l.cep, '')) AS cep,
+            l.latitude AS latitude,
+            l.longitude AS longitude,
             COALESCE(a.alarme_local_id, l.id) AS local_id,
             a.pgm1,
             a.pgm2,

@@ -400,12 +400,18 @@ unset($_SESSION['form_data']);
 
                                 <div class="col-md-6">
                                     <label class="form-label">Coordenadas</label>
-                                    <div class="input-group">
-                                        <input type="text" name="coordenadas" id="coordenadas" class="form-control"
+                                    <div class="input-group" data-coordenadas>
+                                        <input type="text" name="coordenadas" id="coordenadas" class="form-control" data-coordenadas-input
                                             value="<?= htmlspecialchars($formData['coordenadas'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                             placeholder="Latitude, Longitude">
                                         <button type="button" class="btn btn-primary" id="btnBuscarCoordenadas">
                                             Buscar
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" data-coordenadas-copy title="Copiar coordenadas" aria-label="Copiar coordenadas">
+                                            <i class="fas fa-copy"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" data-coordenadas-mapa title="Abrir no mapa" aria-label="Abrir no mapa">
+                                            <i class="fas fa-map-marker-alt"></i>
                                         </button>
                                     </div>
                                     <div class="form-text">Formato: -23.550520, -46.633308</div>

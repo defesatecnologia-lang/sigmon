@@ -2,6 +2,7 @@ import { bindAppReady } from './utils/app-ready';
 import { CLASSIFICACAO_MAP } from './utils/classificacao-endereco';
 import { initAutocomplete, AutocompleteItem } from './utils/autocomplete-utils';
 import { limparContaInvalida, marcarContaInvalida, validarFormatoConta } from './utils/alarme-conta-field';
+import { initCoordenadasAcoes } from './utils/coordenadas-acoes';
 import type { SuccessModalAction } from './utils/showSuccessModal';
 
 export class CadastroCamera {
@@ -310,6 +311,8 @@ export class CadastroCamera {
     }
 
     initAddressTools(): void {
+        initCoordenadasAcoes(this.form);
+
         if (this.btnBuscarCep) {
             this.btnBuscarCep.addEventListener("click", () => this.buscarEnderecoPorCep());
         }

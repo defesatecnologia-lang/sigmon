@@ -1,5 +1,6 @@
 import { bindAppReady } from './utils/app-ready';
 import { initTemAlarmeToggle, initCepInput, initBuscarCep, initGeocode } from './utils/locais-utils';
+import { initCoordenadasAcoes } from './utils/coordenadas-acoes';
 
 bindAppReady(() => {
   if (!document.body.classList.contains('page-editar_locais')) return;
@@ -13,4 +14,5 @@ bindAppReady(() => {
   }
 
   initGeocode(API_BASE);
+  initCoordenadasAcoes();
 });

@@ -1,6 +1,7 @@
 import { bindAppReady } from './utils/app-ready';
 import { CLASSIFICACAO_MAP } from './utils/classificacao-endereco';
 import { limparContaInvalida, marcarContaInvalida, validarFormatoConta } from './utils/alarme-conta-field';
+import { initCoordenadasAcoes } from './utils/coordenadas-acoes';
 
 export class EditarCamera {
     form!: HTMLFormElement;
@@ -55,6 +56,7 @@ export class EditarCamera {
         this.toggleModeloExistente.addEventListener("change", () => this.toggleTipoModelo());
 
         this.initMasks();
+        initCoordenadasAcoes(this.form);
         if (window.aplicarUppercaseUniversal) {
             window.aplicarUppercaseUniversal(this.form);
         }
