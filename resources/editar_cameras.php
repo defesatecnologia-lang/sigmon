@@ -272,7 +272,10 @@ try {
                             <div class="row g-3">
                             <div class="col-md-4">
                                 <label class="form-label">CEP</label>
-                                <input type="text" name="cep" class="form-control" maxlength="9" placeholder="00000-000">
+                                <div class="input-group">
+                                    <input type="text" name="cep" id="cep" class="form-control" maxlength="9" placeholder="00000-000">
+                                    <button type="button" class="btn btn-primary" id="btnBuscarCep">Buscar</button>
+                                </div>
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label">UF</label>

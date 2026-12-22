@@ -2,6 +2,7 @@ import { bindAppReady } from './utils/app-ready';
 import { CLASSIFICACAO_MAP } from './utils/classificacao-endereco';
 import { limparContaInvalida, marcarContaInvalida, validarFormatoConta } from './utils/alarme-conta-field';
 import { initCoordenadasAcoes } from './utils/coordenadas-acoes';
+import { initBuscarCep, initCepInput } from './utils/locais-utils';
 
 export class EditarCamera {
     form!: HTMLFormElement;
@@ -56,6 +57,8 @@ export class EditarCamera {
         this.toggleModeloExistente.addEventListener("change", () => this.toggleTipoModelo());
 
         this.initMasks();
+        const cepInput = initCepInput();
+        if (cepInput) initBuscarCep(cepInput, window.APP_API_BASE);
         initCoordenadasAcoes(this.form);
         if (window.aplicarUppercaseUniversal) {
             window.aplicarUppercaseUniversal(this.form);
