@@ -31,7 +31,7 @@
     "esbuild": "^0.28.1",
     "jsdom": "^31.2.0",
     "postcss": "^8.5.34",
-    "rimraf": "^6.1.4",
+    "rimraf": "^6.1.5",
     "sass": "^2.1.0",
     "sass-embedded": "^1.109.0",
     "typescript": "^5.8.3",
