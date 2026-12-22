@@ -105,8 +105,15 @@ try {
     }
 
     if ($status !== '') {
-        $whereParts[] = 's.nome = :status';
-        $params[':status'] = strtoupper($status);
+        // A tela de listagem envia o ID selecionado no <option>; a API
+        // também mantém suporte ao nome do status para clientes existentes.
+        if (ctype_digit($status)) {
+            $whereParts[] = 'e.status_id = :status_id';
+            $params[':status_id'] = (int)$status;
+        } else {
+            $whereParts[] = 's.nome = :status';
+            $params[':status'] = strtoupper($status);
+        }
     }
 
     // IP: match exato quando o valor e um IP valido; prefixo (LIKE) quando o
