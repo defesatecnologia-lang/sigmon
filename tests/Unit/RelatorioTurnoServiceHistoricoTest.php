@@ -21,6 +21,30 @@ class RelatorioTurnoServiceHistoricoTest extends TestCase
         return new RelatorioTurnoService($this->dbMock);
     }
 
+    public function testTurnoAnteriorPulaDomingoAntesDoExpedienteDeSegunda(): void
+    {
+        $this->assertSame(
+            ['data' => '2026-12-19', 'turno' => 'DIURNO'],
+            $this->service()->turnoAnteriorInfo('2026-12-21', 'DIURNO')
+        );
+    }
+
+    public function testTurnoAnteriorUsaExpedienteDiurnoDoDiaAnterior(): void
+    {
+        $this->assertSame(
+            ['data' => '2026-12-21', 'turno' => 'DIURNO'],
+            $this->service()->turnoAnteriorInfo('2026-12-22', 'DIURNO')
+        );
+    }
+
+    public function testTurnoAtualPermaneceDiurnoInclusiveForaDoHorarioDeExpediente(): void
+    {
+        $this->assertSame(
+            ['data' => '2026-12-21', 'turno' => 'DIURNO'],
+            $this->service()->turnoAtual(new \DateTimeImmutable('2026-12-21 22:00:00'))
+        );
+    }
+
     public function testIntervaloMesReferenciaDezembroViraParaJaneiro(): void
     {
         $intervalo = $this->service()->intervaloMesReferencia('2026-12-14');
