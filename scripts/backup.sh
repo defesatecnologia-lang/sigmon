@@ -11,7 +11,7 @@
 #
 # Variáveis:
 #   COMPOSE_FILE    Arquivo compose a usar (default: docker-compose.prod.yml)
-#   BACKUP_DIR      Diretório de destino  (default: /mnt/sstv-dados/BACKUP-SISTEMAS/Sigmon)
+#   BACKUP_DIR      Diretório de destino  (default: /mnt/sstv-dados/backup-sistemas/Sigmon)
 #   RETENTION_DAYS  Dias de retenção      (default: 7)
 #
 # Destino padrão: pasta local no servidor de produção (disco de dados em
@@ -20,12 +20,12 @@
 # variáveis no cron ou no ambiente do shell.
 #
 # Cron (diário às 02:00, executar na raiz do projeto):
-#   0 2 * * * cd /opt/sistemas/sigmon && BACKUP_DIR=/mnt/sstv-dados/BACKUP-SISTEMAS/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
+#   0 2 * * * cd /opt/sistemas/sigmon && BACKUP_DIR=/mnt/sstv-dados/backup-sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
 # ============================================
 set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
-BACKUP_DIR="${BACKUP_DIR:-/mnt/sstv-dados/BACKUP-SISTEMAS/Sigmon}"
+BACKUP_DIR="${BACKUP_DIR:-/mnt/sstv-dados/backup-sistemas/Sigmon}"
 RETENTION_DAYS="${RETENTION_DAYS:-7}"
 DATE="$(date +%Y%m%d_%H%M%S)"
 LOG_FILE="${BACKUP_DIR}/backup.log"
