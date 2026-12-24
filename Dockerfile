@@ -117,6 +117,10 @@ CMD ["dev-entrypoint.sh"]
 
 # ============================================
 # Stage build — compilar assets do Vite
+# NOTA (2026-12-24): o npm bundled nas imagens node oficiais traz
+# tar@7.5.22 com CVEs HIGH (CVE-2026-140118 e seg.). Stage de build
+# descartado; correcao depende de npm/node upstream (tar 8
+# incompativel com o pacote do npm 11/12 — testado).
 #============================================
 FROM node:26-slim AS build
 

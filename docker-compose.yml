@@ -37,7 +37,7 @@ services:
       retries: 5
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     network_mode: host
     # Cache compartilhado entre workers (substitui o APCu por processo).

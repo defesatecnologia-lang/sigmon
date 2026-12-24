@@ -52,7 +52,7 @@
 
 ## Fase 4 — Reproduzir suíte de testes e análise estática (P0)
 
-- [ ] 4.1 Prover ambiente com PHP 8.4 + composer (container de build ou CI) e `composer install`
+- [ ] 4.1 Prover ambiente com PHP 8.5 + composer (container de build ou CI) e `composer install`
       **com dev-deps** (o `vendor/` local atual foi instalado como root sem `require-dev`).
 - [ ] 4.2 Executar `vendor/bin/phpunit` e registrar resultado real (comparar com os "176+ testes").
 - [ ] 4.3 Executar `vendor/bin/phpstan analyse` e confirmar nível 5 / 0 erros.
