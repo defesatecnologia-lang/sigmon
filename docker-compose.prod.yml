@@ -1,5 +1,5 @@
 # ============================================
-#Producao — Nginx + PHP-FPM 8.4 + MySQL 8.4 LTS
+#Producao — Nginx + PHP-FPM 8.5 + MySQL 8.4 LTS
 #Para Ubuntu Server (Docker Engine nativo — NAO WSL2).
 #Sem bind mount de codigo: a imagem e auto-contida (build no CI/registry).
 #Baseline de hardening conforme ESPECIFICACAO-TECNICA-SEGURANCA-PHP.md (Secoes 33-41, 57)
@@ -71,7 +71,7 @@ services:
         max-file: "5"
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     # Cache compartilhado entre workers FPM (substitui o APCu por processo,
     # via src/Cache/apcu_polyfill.php). Sem persistência: restart = cold cache.

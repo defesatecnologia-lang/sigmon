@@ -113,7 +113,7 @@ Objetivo: eliminar o APCu por processo (hit-rate ~1/N_workers) sem reescrever os
 - `App\Cache\SharedCache` (`src/Cache/SharedCache.php`): Redis quando `SIGMON_REDIS_HOST` configurado + extensão `redis`; sem Redis, degrada para no-op (miss), que é o comportamento que todos os chamadores já tratam. Valores serializados; `keys()` via `SCAN`.
 - `src/Cache/apcu_polyfill.php`: se a extensão APCu **não** estiver carregada, define `apcu_fetch/store/delete/cache_info` sobre o `SharedCache`. Carregado via `files` do composer. Com APCu carregado, nada é definido (comportamento nativo antigo).
 - **Dockerfiles**: `pecl install redis` no lugar de `apcu` (dev Apache e prod nginx/FPM) — o polyfill só atua sem o APCu, então ele NÃO é mais habilitado. Linhas `apc.*` do opcache.ini removidas.
-- **Composes**: serviço `redis:7-alpine` (cache efêmero, `--save "" --appendonly no`); dev em `network_mode: host` com `SIGMON_REDIS_HOST=127.0.0.1`; prod só na rede `backend` (sem porta publicada), `SIGMON_REDIS_HOST=redis`, `depends_on: service_healthy`. `.env.prod.example` documenta as vars.
+- **Composes**: serviço `redis:8-alpine` (cache efêmero, `--save "" --appendonly no`); dev em `network_mode: host` com `SIGMON_REDIS_HOST=127.0.0.1`; prod só na rede `backend` (sem porta publicada), `SIGMON_REDIS_HOST=redis`, `depends_on: service_healthy`. `.env.prod.example` documenta as vars.
 
 **Validação (ambiente dockerizado):**
 - App sobe com `redis` e sem `apcu`; `apcu_store/fetch/cache_info` respondem via Redis (`sigmon:cache:*`).

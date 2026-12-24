@@ -1,7 +1,38 @@
 # DEPENDENCIES_REPORT.md
 
-Auditoria de Dependências — Projeto "Controle Share Videos" v1.0.
-Data: 2026-08-16. Método: `composer audit`, `composer outdated`, `npm audit`, `npm outdated`, inspeção de uso no código (imports/autoload), compatibilidade.
+Auditoria de Dependências — Projeto SIGMON (Sistema de Gerenciamento de Câmeras e Alarmes) v1.0.2.
+Data: 2026-08-16 (original). Método: `composer audit`, `composer outdated`, `npm audit`, `npm outdated`, inspeção de uso no código (imports/autoload), compatibilidade.
+
+## Atualização — 2026-12-24 (auditoria de segurança: runtimes, CVEs e gates)
+
+Método: `npm audit`, `composer audit`, Trivy 0.77 (fs + imagens locais e bases upstream), EOL/ciclos (nodejs.org, php.net, endoflife.date), inspeção dos Dockerfiles/composes/workflows.
+
+**Estado após as correções: `npm audit` 0 (prod e total), `composer audit` 0 advisories, Trivy fs 0 HIGH/CRITICAL, Trivy imagem prod 0 HIGH/CRITICAL corrigíveis.**
+
+### Correções aplicadas
+
+| # | Item | Antes | Depois | Motivo |
+| - | ---- | ----- | ------ | ------ |
+| 1 | `postcss-selector-parser` (transitiva dev, via purgecss) | 7.1.7 — GHSA-67xj-gfww-g738 (moderate) | 7.2.1 (`npm audit fix`) | Complexidade quadrática no parser de seletores (CPU exhaustion) |
+| 2 | `semver` (transitiva dev, via @vitest/coverage-v8) | 7.8.5 — GHSA-rfgr-cjwv-66j6 (moderate) | 7.8.6 (`npm audit fix`) | ReDoS no parse de ranges |
+| 3 | PHP prod (`docker/Dockerfile.nginx`, CI, `composer.json`, docs) | php:8.4-fpm / >=8.4.1 | php:8.5-fpm (8.5.14) / >=8.5.0 | 8.4 entra em security-only em 31/12/2026; `roave/security-advisories` dev-latest conflita com PHP <8.5.14 |
+| 4 | `composer update -W` (lock) | monolog 3.12.1, sentry 4.37.0, phpunit 13.4.6, phpstan 2.3.5, psr7 3.2.0 | monolog 3.14.0, sentry 4.40.0, phpunit 13.5.5, phpstan 2.4.1, psr7 3.7.0 | Alinhar com roave dev-latest (audit segue 0) |
+| 5 | Redis (`docker-compose.yml`, `docker-compose.prod.yml`) | redis:7-alpine (7.4.12) | redis:8-alpine (8.12.2) | Remove CVEs HIGH de OpenSSL (CVE-2026-107494/124709) da imagem 7-alpine parada desde 09/11 |
+| 6 | Trivy no CI (`ci.yml`) | `exit-code: 0` + `continue-on-error` (informativo) | `exit-code: 1`, jobs bloqueantes, `security-summary` falha se trivy-fs falhar (e trivy-image quando rodar) | Scan não bloqueava nada |
+| 7 | Rebuild das imagens com `--pull` + APT_REFRESH | sigmon:ci com 46 HIGH corrigíveis (PHP 8.4.28) | 0 HIGH/CRITICAL corrigíveis (PHP 8.5.14, OpenSSL 3.5.10) | Imagens locais com 1–6 semanas de defasagem |
+
+Validação: PHPUnit 282 testes / 548 asserts OK; Vitest 184/184; `vite build` OK; dev stack (PHP 8.5.14 + Redis 8.12.2 + MySQL 8.4.13) HTTP 200 com phpredis `setex`/`get`/`scan`/`del` OK; smoke da imagem prod (nginx→FPM→MySQL real): "No pending migrations".
+
+### Residuais monitorados (sem ação possível no repo)
+
+- **`tar@7.5.22` no npm bundled das imagens `node:24/26-slim`** — 22 CVEs HIGH (CVE-2026-140118 e seg., fix no tar 8.x). Ocorre apenas no stage de build descartado (`npm ci` com integrities do lockfile); não entra na imagem final. Patch manual testado e **inviável**: tar 8 quebra o pacote npm 11/12 (E404 `@npmcli/docs`). Aguarda npm/node upstream — documentado em ambos os Dockerfiles.
+- **`mysql:8.4` upstream (já a 21/12)** — 44 HIGH/CRITICAL corrigíveis, **nenhum no mysqld**: `gosu` (Go stdlib 1.24.6, 29 HIGH + 1 CRITICAL), Python `certifi` (CVE-2026-144304, CRITICAL), `cryptography`, `urllib3`, `sqlite-libs`, `shadow-utils`. Aguarda rebuild da Oracle; em prod o DB fica somente na rede `backend` interna.
+- **`redis:8-alpine`** — restam 3 CVEs HIGH de `busybox`/`ssl_client` do Alpine 3.22 (CVE-2026-124747/140044/38754) já corrigidos upstream, aguardando rebuild do `-alpine`. Sem CVEs no redis-server 8.12.2.
+- **Host dev (WSL2)** — PHP 8.5.4 é o último do Ubuntu; como o roave dev-latest exige PHP ≥8.5.14 para resolver deps dev, operações composer no host devem usar o container: `docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/app" -w /app composer:2 <cmd>`. O CI (`setup-php: '8.5'`) e todos os runtimes Docker usam 8.5.14.
+
+---
+
+## Relatório original — 2026-08-16
 
 ## Resumo Executivo
 

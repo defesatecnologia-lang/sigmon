@@ -1,5 +1,10 @@
 # ============================================
 # Build stage — compilar assets (Vite)
+# NOTA (2026-12-24): o npm bundled nas imagens node oficiais (11.21.3)
+# traz tar@7.5.22 com CVEs HIGH (CVE-2026-140118 e seg.). Stage de build
+# descartado e entradas vem do registry com integrity do lockfile;
+# correcao depende de npm/node upstream (tar 8 incompativel com o pacote
+# do npm 11/12 — testado). Nao entra na imagem final.
 # ============================================
 FROM node:24-slim AS build
 
@@ -26,7 +31,7 @@ RUN npm run build
 # ============================================
 # PHP-FPM + Nginx
 # ============================================
-FROM php:8.4-fpm
+FROM php:8.5-fpm
 
 LABEL org.opencontainers.image.source="https://github.com/defesatecnologia-lang/sigmon"
 LABEL org.opencontainers.image.description="Sistema de Gerenciamento de Cameras e Alarmes (Nginx)"
@@ -164,7 +169,7 @@ RUN echo "memory_limit = 256M" > /usr/local/etc/php/conf.d/memory.ini \
 # (src/Cache/apcu_polyfill.php); APCu nativo seria por processo FPM.
 
 # Configurar PHP-FPM para ouvir na porta 9000
-RUN sed -i 's|^listen = /run/php/php8.4-fpm.sock|listen = 9000|' /usr/local/etc/php-fpm.d/www.conf \
+RUN sed -i 's|^listen = /run/php/php8.5-fpm.sock|listen = 9000|' /usr/local/etc/php-fpm.d/www.conf \
     && sed -i 's|^;clear_env = no|clear_env = no|' /usr/local/etc/php-fpm.d/www.conf
 
 # Copiar configuracao do Nginx

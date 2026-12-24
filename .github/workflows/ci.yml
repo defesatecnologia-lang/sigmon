@@ -28,7 +28,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           extensions: pdo_mysql, mbstring, zip, gd, xml, curl, apcu
           ini-values: memory_limit=256M
           coverage: none
@@ -104,7 +104,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           extensions: pdo_mysql, mbstring, zip, gd, xml, curl, apcu
           ini-values: memory_limit=256M
           coverage: none
@@ -130,7 +130,6 @@ jobs:
   trivy-fs:
     name: Trivy Filesystem Scan
     runs-on: ubuntu-latest
-    continue-on-error: true
     permissions:
       security-events: write
       contents: read
@@ -149,7 +148,7 @@ jobs:
           format: 'sarif'
           output: 'trivy-fs.sarif'
           severity: 'CRITICAL,HIGH'
-          exit-code: '0'
+          exit-code: '1'
           ignore-unfixed: true
           hide-progress: true
 
@@ -204,7 +203,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: [php-deps, node-deps, docker-build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    continue-on-error: true
     permissions:
       security-events: write
       contents: read
@@ -243,7 +241,7 @@ jobs:
           format: 'sarif'
           output: 'trivy-image.sarif'
           severity: 'CRITICAL,HIGH'
-          exit-code: '0'
+          exit-code: '1'
           ignore-unfixed: true
           hide-progress: true
 
@@ -289,16 +287,19 @@ jobs:
           echo "Node Deps: ${{ needs.node-deps.result }}"
           echo "Tests (PHPUnit + Vitest): ${{ needs.tests.result }}"
           echo "Docker Build (prod Nginx): ${{ needs.docker-build.result }}"
-          echo "Trivy FS: ${{ needs.trivy-fs.result }} (non-blocking)"
-          echo "Trivy Image: ${{ needs.trivy-image.result }} (non-blocking)"
+          echo "Trivy FS: ${{ needs.trivy-fs.result }}"
+          echo "Trivy Image: ${{ needs.trivy-image.result }} (roda apenas em push p/ main; skipped nos demais eventos)"
           echo "Hadolint: ${{ needs.hadolint.result }}"
           
-          # Only block on php-deps, node-deps, tests, docker-build, hadolint (trivy is informational)
+          # Bloqueia em php-deps, node-deps, tests, docker-build, hadolint e
+          # Trivy (fs sempre; image quando roda — skipped fora de push p/ main).
           if [[ "${{ needs.php-deps.result }}" != "success" ]] || \
              [[ "${{ needs.node-deps.result }}" != "success" ]] || \
              [[ "${{ needs.tests.result }}" != "success" ]] || \
              [[ "${{ needs.docker-build.result }}" != "success" ]] || \
-             [[ "${{ needs.hadolint.result }}" != "success" ]]; then
+             [[ "${{ needs.hadolint.result }}" != "success" ]] || \
+             [[ "${{ needs.trivy-fs.result }}" != "success" ]] || \
+             ([[ "${{ needs.trivy-image.result }}" != "success" ]] && [[ "${{ needs.trivy-image.result }}" != "skipped" ]]); then
             echo "::error::Blocking security checks failed"
             exit 1
           fi

@@ -27,7 +27,7 @@ PRODUÇÃO (Linux)
 
 | Ferramenta | Versão mínima | Notas |
 |-------------|---------------|-------|
-| PHP         | 8.4 +          | Extensões: pdo_mysql, apcu, openssl, mbstring, fileinfo |
+| PHP         | 8.5 +          | Extensões: pdo_mysql, apcu, openssl, mbstring, fileinfo |
 | Composer    | 2.4+          | Para `composer install` e `composer audit` |
 | Node.js     | 20 LTS+       | Para `npm install && npm run build` |
 | MySQL/MariaDB | 8.4 LTS / 10.5+ | Schema em `config/DB/cftv_gml.sql` |
