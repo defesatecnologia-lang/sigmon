@@ -192,6 +192,23 @@ O `scripts/backup.sh` (executado **no host**, via cron) faz o dump do
 MySQL (`sigmon-db_<data>.sql.gz`) e empacota os uploads
 (`sigmon-uploads_<data>.tar.gz`), com retenção de 7 dias.
 
+Os uploads empacotados são os de **`storage/uploads/`** (destino real do
+`api_upload_anexo.php`, volume `app_storage`) e do legado
+`public/uploads/` se existir. Anexos gravados como BLOB no banco
+(`equipamentos_anexos.conteudo`, apenas quando o FS está indisponível)
+viajam no dump do MySQL. O script valida o tar (integridade + contagem
+de arquivos) e **falha** se nenhum arquivo de upload for encontrado —
+um tar só com diretórios vazios não é aceito como backup (o log mostra
+`N arquivo(s)`).
+
+Restaurar os uploads de um backup (no container `app`):
+
+```bash
+cat /mnt/sstv-dados/Backup-Sistemas/Sigmon/sigmon-uploads_<data>.tar.gz \
+  | docker compose -f docker-compose.prod.yml exec -T app sh -c 'tar xzf - -C /var/www/html'
+tar tzf /mnt/sstv-dados/Backup-Sistemas/Sigmon/sigmon-uploads_<data>.tar.gz | head
+```
+
 Destino padrão em produção: **`/mnt/sstv-dados/Backup-Sistemas/Sigmon`**
 (pasta local no servidor, no disco de dados). A partir dela o backup é
 sincronizado para outro servidor por processo externo (o script não
