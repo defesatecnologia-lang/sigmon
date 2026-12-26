@@ -192,7 +192,24 @@ O `scripts/backup.sh` (executado **no host**, via cron) faz o dump do
 MySQL (`sigmon-db_<data>.sql.gz`) e empacota os uploads
 (`sigmon-uploads_<data>.tar.gz`), com retenção de 7 dias.
 
-Destino padrão em produção: **`/mnt/sstv-dados/Backup-Sistemas/Sigmon`**
+Os uploads empacotados são os de **`storage/uploads/`** (destino real do
+`api_upload_anexo.php`, volume `app_storage`) e do legado
+`public/uploads/` se existir. Anexos gravados como BLOB no banco
+(`equipamentos_anexos.conteudo`, apenas quando o FS está indisponível)
+viajam no dump do MySQL. O script valida o tar (integridade + contagem
+de arquivos) e **falha** se nenhum arquivo de upload for encontrado —
+um tar só com diretórios vazios não é aceito como backup (o log mostra
+`N arquivo(s)`).
+
+Restaurar os uploads de um backup (no container `app`):
+
+```bash
+cat /mnt/sstv-dados/backup-sistemas/Sigmon/sigmon-uploads_<data>.tar.gz \
+  | docker compose -f docker-compose.prod.yml exec -T app sh -c 'tar xzf - -C /var/www/html'
+tar tzf /mnt/sstv-dados/backup-sistemas/Sigmon/sigmon-uploads_<data>.tar.gz | head
+```
+
+Destino padrão em produção: **`/mnt/sstv-dados/backup-sistemas/Sigmon`**
 (pasta local no servidor, no disco de dados). A partir dela o backup é
 sincronizado para outro servidor por processo externo (o script não
 sincroniza). Se `/mnt/sstv-dados` não estiver montado, o script aborta
@@ -200,13 +217,13 @@ em vez de gravar no disco de sistema.
 
 ```bash
 # Preparação (uma vez) e teste manual
-sudo mkdir -p /mnt/sstv-dados/Backup-Sistemas/Sigmon
+sudo mkdir -p /mnt/sstv-dados/backup-sistemas/Sigmon
 cd /opt/sistemas/sigmon && ./scripts/backup.sh
 
 # Cron diário às 02:00 (crontab -e)
-# 0 2 * * * cd /opt/sistemas/sigmon && BACKUP_DIR=/mnt/sstv-dados/Backup-Sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
+# 0 2 * * * cd /opt/sistemas/sigmon && BACKUP_DIR=/mnt/sstv-dados/backup-sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
 
-ls -lh /mnt/sstv-dados/Backup-Sistemas/Sigmon
+ls -lh /mnt/sstv-dados/backup-sistemas/Sigmon
 tail -f /var/log/sigmon-backup.log
 ```
 

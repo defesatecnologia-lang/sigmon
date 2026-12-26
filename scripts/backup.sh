@@ -11,7 +11,7 @@
 #
 # Variáveis:
 #   COMPOSE_FILE    Arquivo compose a usar (default: docker-compose.prod.yml)
-#   BACKUP_DIR      Diretório de destino  (default: /mnt/sstv-dados/backup-sistemas/Sigmon)
+#   BACKUP_DIR      Diretório de destino  (default: /mnt/sstv-dados/Backup-Sistemas/Sigmon)
 #   RETENTION_DAYS  Dias de retenção      (default: 7)
 #
 # Destino padrão: pasta local no servidor de produção (disco de dados em
@@ -20,12 +20,12 @@
 # variáveis no cron ou no ambiente do shell.
 #
 # Cron (diário às 02:00, executar na raiz do projeto):
-#   0 2 * * * cd /opt/sistemas/sigmon && BACKUP_DIR=/mnt/sstv-dados/backup-sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
+#   0 2 * * * cd /opt/sistemas/sigmon && BACKUP_DIR=/mnt/sstv-dados/Backup-Sistemas/Sigmon RETENTION_DAYS=7 ./scripts/backup.sh >> /var/log/sigmon-backup.log 2>&1
 # ============================================
 set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
-BACKUP_DIR="${BACKUP_DIR:-/mnt/sstv-dados/backup-sistemas/Sigmon}"
+BACKUP_DIR="${BACKUP_DIR:-/mnt/sstv-dados/Backup-Sistemas/Sigmon}"
 RETENTION_DAYS="${RETENTION_DAYS:-7}"
 DATE="$(date +%Y%m%d_%H%M%S)"
 LOG_FILE="${BACKUP_DIR}/backup.log"
@@ -80,14 +80,35 @@ fi
 log "Banco salvo: $DB_FILE ($(du -h "$DB_FILE" | cut -f1))"
 
 # --- Uploads (anexos, fotos de manutenção) ----------------------------------
+# Origem REAL dos arquivos: api_upload_anexo.php grava em
+# storage/uploads/<subdir>/ (volume app_storage) — NÃO em public/uploads
+# (legado, só lido como fallback em api_servir_anexo.php). Empacotar só
+# public/uploads gerava um tar vazio "com sucesso". Inclui os dois
+# diretórios que existirem; anexos gravados como BLOB no banco
+# (equipamentos_anexos.conteudo, FS indisponível) já vão no dump acima.
 UP_FILE="${BACKUP_DIR}/sigmon-uploads_${DATE}.tar.gz"
 log "Dump dos uploads (serviço 'app')..."
-if ! compose exec -T app tar czf - -C /var/www/html/public/uploads . > "$UP_FILE"; then
+# $dirs sem aspas de propósito: é a lista de diretórios existentes.
+if ! compose exec -T app sh -c 'dirs=""; [ -d /var/www/html/storage/uploads ] && dirs="$dirs storage/uploads"; [ -d /var/www/html/public/uploads ] && dirs="$dirs public/uploads"; [ -n "$dirs" ] && tar czf - -C /var/www/html $dirs' > "$UP_FILE"; then
     log "ERRO: falha no backup dos uploads"
     rm -f "$UP_FILE"
     exit 1
 fi
-log "Uploads salvos: $UP_FILE ($(du -h "$UP_FILE" | cut -f1))"
+
+# Validação (espelha a do dump): integridade do tar e contagem de arquivos.
+# Um tar só com diretórios vazios NÃO é backup válido.
+if ! tar tzf "$UP_FILE" >/dev/null 2>&1; then
+    log "ERRO: arquivo de uploads corrompido"
+    rm -f "$UP_FILE"
+    exit 1
+fi
+UP_COUNT="$(tar tzf "$UP_FILE" | awk '!/\/$/ {n++} END {print n+0}')"
+if [ "$UP_COUNT" -eq 0 ]; then
+    log "ERRO: nenhum arquivo de upload encontrado (storage/uploads vazio? anexos só em BLOB no banco?)"
+    rm -f "$UP_FILE"
+    exit 1
+fi
+log "Uploads salvos: $UP_FILE ($(du -h "$UP_FILE" | cut -f1), ${UP_COUNT} arquivo(s))"
 
 # --- Retenção ---------------------------------------------------------------
 log "Removendo backups com mais de ${RETENTION_DAYS} dias..."
