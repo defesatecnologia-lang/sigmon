@@ -94,26 +94,33 @@ import { escapeHtml } from './utils/html';
     });
   }
 
-  // Histórico de turnos: os últimos 3 ficam visíveis e o restante do mês
-  // fica recolhido em um collapse — aqui só trocamos o texto/ícone do botão.
-  function bindHistoricoTurnos() {
-    const btn = document.getElementById('btnHistoricoTurnos') as HTMLButtonElement | null;
-    const alvo = document.getElementById('historicoTurnosAnteriores');
+  // Recolhíveis da página (Histórico de Turnos e Minhas Anotações): os
+  // primeiros 3 itens ficam visíveis e o restante fica recolhido em um
+  // collapse — aqui só trocamos o texto/ícone do botão.
+  function bindRecolhivel(botaoId: string, alvoId: string) {
+    const btn = document.getElementById(botaoId) as HTMLButtonElement | null;
+    const alvo = document.getElementById(alvoId);
     if (!btn || !alvo) return;
 
-    const texto = btn.querySelector('.historico-toggle-texto');
+    const texto = btn.querySelector('.recolhivel-toggle-texto, .historico-toggle-texto, .anotacoes-toggle-texto');
     const textoRecolhido = btn.dataset.textoRecolhido || '';
     const textoExpandido = btn.dataset.textoExpandido || '';
+    const classesExpandido = ['recolhivel-expandido', 'historico-expandido', 'anotacoes-expandido'];
 
     alvo.addEventListener('shown.bs.collapse', () => {
       if (texto && textoExpandido) texto.textContent = textoExpandido;
-      btn.classList.add('historico-expandido');
+      btn.classList.add(...classesExpandido);
     });
 
     alvo.addEventListener('hidden.bs.collapse', () => {
       if (texto && textoRecolhido) texto.textContent = textoRecolhido;
-      btn.classList.remove('historico-expandido');
+      btn.classList.remove(...classesExpandido);
     });
+  }
+
+  function bindRecolhiveis() {
+    bindRecolhivel('btnHistoricoTurnos', 'historicoTurnosAnteriores');
+    bindRecolhivel('btnMinhasAnotacoes', 'minhasAnotacoesAnteriores');
   }
 
   // (limpeza pós-salvar removida: situação geral/passagem agora preservam o texto salvo)
@@ -198,7 +205,7 @@ import { escapeHtml } from './utils/html';
     bindListaComHifen();
     bindAnotacaoStatus();
     bindAnotacaoEditar();
-    bindHistoricoTurnos();
+    bindRecolhiveis();
     showSucessoToast();
   });
 })();

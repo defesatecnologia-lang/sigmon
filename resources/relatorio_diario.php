@@ -610,12 +610,12 @@ vite_page_js('relatorio-diario');
                         <?php endforeach; ?>
                     </div>
                     <?php if (!empty($historicoOculto)): ?>
-                    <button type="button" id="btnHistoricoTurnos" class="btn btn-link btn-sm w-100 text-decoration-none py-2 historico-toggle border-top"
+                    <button type="button" id="btnHistoricoTurnos" class="btn btn-link btn-sm w-100 text-decoration-none py-2 historico-toggle recolhivel-toggle border-top"
                             data-bs-toggle="collapse" data-bs-target="#historicoTurnosAnteriores"
                             aria-expanded="false" aria-controls="historicoTurnosAnteriores"
                             data-texto-recolhido="Ver <?= count($historicoOculto) ?> turno(s) anterior(es) deste mês"
                             data-texto-expandido="Ocultar turnos anteriores deste mês">
-                        <i class="fas fa-chevron-down me-1 historico-toggle-icon" aria-hidden="true"></i><span class="historico-toggle-texto">Ver <?= count($historicoOculto) ?> turno(s) anterior(es) deste mês</span>
+                        <i class="fas fa-chevron-down me-1 historico-toggle-icon recolhivel-toggle-icon" aria-hidden="true"></i><span class="historico-toggle-texto recolhivel-toggle-texto">Ver <?= count($historicoOculto) ?> turno(s) anterior(es) deste mês</span>
                     </button>
                     <div class="collapse" id="historicoTurnosAnteriores">
                         <div class="list-group list-group-flush border-top">
@@ -662,42 +662,109 @@ vite_page_js('relatorio-diario');
                         </button>
                     </form>
 
-                    <?php if ($mostrarArquivadas): ?>
-                        <?php if (empty($anotacoesArquivadas)): ?>
-                        <p class="text-muted small mb-0">Nenhuma anotação arquivada.</p>
-                        <?php else: ?>
-                        <div class="list-group list-group-flush">
-                            <?php foreach ($anotacoesArquivadas as $a): ?>
-                            <div class="list-group-item px-0">
-                                <div class="d-flex justify-content-between align-items-start gap-2">
-                                    <div class="flex-grow-1">
-                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                            <span class="badge bg-secondary">Arquivada</span>
-                                            <strong><?= htmlspecialchars($a->titulo, ENT_QUOTES, 'UTF-8') ?></strong>
-                                        </div>
-                                        <?php if ($a->texto): ?>
-                                        <p class="mb-1 small"><?= nl2br(htmlspecialchars($a->texto, ENT_QUOTES, 'UTF-8')) ?></p>
-                                        <?php endif; ?>
-                                        <small class="text-muted">
-                                            <i class="fas fa-clock me-1"></i><?= date('d/m/Y H:i', strtotime($a->updated_at)) ?>
-                                        </small>
+                    <?php
+                    // Minhas Anotações: só as 3 primeiras ficam visíveis e o
+                    // restante recolhido, mesma regra do Histórico de Turnos.
+                    $anotacoesListaAtual = $mostrarArquivadas ? $anotacoesArquivadas : $anotacoesAtivas;
+                    $anotacoesVisiveis = array_slice($anotacoesListaAtual, 0, UsuarioAnotacaoService::VISIVEIS);
+                    $anotacoesOcultas = array_slice($anotacoesListaAtual, UsuarioAnotacaoService::VISIVEIS);
+                    $renderAnotacaoArquivada = function ($a) {
+                        ob_start();
+                        ?>
+                        <div class="list-group-item px-0">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                        <span class="badge bg-secondary">Arquivada</span>
+                                        <strong><?= htmlspecialchars($a->titulo, ENT_QUOTES, 'UTF-8') ?></strong>
                                     </div>
-                                    <div class="d-flex gap-1 flex-shrink-0">
+                                    <?php if ($a->texto): ?>
+                                    <p class="mb-1 small"><?= nl2br(htmlspecialchars($a->texto, ENT_QUOTES, 'UTF-8')) ?></p>
+                                    <?php endif; ?>
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock me-1"></i><?= date('d/m/Y H:i', strtotime($a->updated_at)) ?>
+                                    </small>
+                                </div>
+                                <div class="d-flex gap-1 flex-shrink-0">
+                                    <form method="post" action="?page=action_relatorio_diario" class="d-inline" novalidate>
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="acao" value="anotacao_arquivar">
+                                        <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
+                                        <input type="hidden" name="arquivar" value="0">
+                                        <input type="hidden" name="anotacoes" value="arquivadas">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Reativar">
+                                            <i class="fas fa-undo"></i>
+                                        </button>
+                                    </form>
+                                    <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-confirm="Excluir esta anotação permanentemente?" novalidate>
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="acao" value="anotacao_excluir">
+                                        <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
+                                        <input type="hidden" name="anotacoes" value="arquivadas">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Excluir">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <?php
+                        return (string)ob_get_clean();
+                    };
+                    $renderAnotacaoAtiva = function ($a) use ($anotacoesStatusLabels) {
+                        $badgeStatus = match ($a->status) {
+                            'em_andamento' => 'bg-info text-dark',
+                            'realizada' => 'bg-success',
+                            default => 'bg-warning text-dark',
+                        };
+                        ob_start();
+                        ?>
+                        <div class="list-group-item px-0">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                        <span class="badge <?= $badgeStatus ?> text-capitalize"><?= htmlspecialchars(str_replace('_', ' ', $a->status), ENT_QUOTES, 'UTF-8') ?></span>
+                                        <strong><?= htmlspecialchars($a->titulo, ENT_QUOTES, 'UTF-8') ?></strong>
+                                    </div>
+                                    <?php if ($a->texto): ?>
+                                    <p class="mb-1 small"><?= nl2br(htmlspecialchars($a->texto, ENT_QUOTES, 'UTF-8')) ?></p>
+                                    <?php endif; ?>
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock me-1"></i><?= date('d/m/Y H:i', strtotime($a->updated_at)) ?>
+                                    </small>
+                                </div>
+                                <div class="d-flex flex-column gap-1 flex-shrink-0 align-items-end">
+                                    <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-anotacao-status novalidate>
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="acao" value="anotacao_mudar_status">
+                                        <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
+                                        <select class="form-select form-select-sm anotacao-status-select" name="status" aria-label="Alterar status">
+                                            <?php foreach ($anotacoesStatusLabels as $status): ?>
+                                            <option value="<?= $status ?>" <?= $a->status === $status ? 'selected' : '' ?>><?= ucfirst(str_replace('_', ' ', $status)) ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </form>
+                                    <div class="d-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" title="Editar"
+                                                data-anotacao-editar
+                                                data-id="<?= (int)$a->id ?>"
+                                                data-titulo="<?= htmlspecialchars($a->titulo, ENT_QUOTES, 'UTF-8') ?>"
+                                                data-texto="<?= htmlspecialchars($a->texto ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
                                         <form method="post" action="?page=action_relatorio_diario" class="d-inline" novalidate>
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="acao" value="anotacao_arquivar">
                                             <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
-                                            <input type="hidden" name="arquivar" value="0">
-                                            <input type="hidden" name="anotacoes" value="arquivadas">
-                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Reativar">
-                                                <i class="fas fa-undo"></i>
+                                            <input type="hidden" name="arquivar" value="1">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Arquivar">
+                                                <i class="fas fa-archive"></i>
                                             </button>
                                         </form>
-                                        <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-confirm="Excluir esta anotação permanentemente?" novalidate>
+                                        <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-confirm="Excluir esta anotação?" novalidate>
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="acao" value="anotacao_excluir">
                                             <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
-                                            <input type="hidden" name="anotacoes" value="arquivadas">
                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Excluir">
                                                 <i class="fas fa-trash"></i>
                                             </button>
@@ -705,79 +772,36 @@ vite_page_js('relatorio-diario');
                                     </div>
                                 </div>
                             </div>
-                            <?php endforeach; ?>
                         </div>
-                        <?php endif; ?>
+                        <?php
+                        return (string)ob_get_clean();
+                    };
+                    $renderAnotacaoItem = $mostrarArquivadas ? $renderAnotacaoArquivada : $renderAnotacaoAtiva;
+                    ?>
+                    <?php if (empty($anotacoesListaAtual)): ?>
+                    <p class="text-muted small mb-0"><?= $mostrarArquivadas ? 'Nenhuma anotação arquivada.' : 'Nenhuma anotação ainda. Use para registrar lembretes e tarefas pessoais.' ?></p>
                     <?php else: ?>
-                        <?php if (empty($anotacoesAtivas)): ?>
-                        <p class="text-muted small mb-0">Nenhuma anotação ainda. Use para registrar lembretes e tarefas pessoais.</p>
-                        <?php else: ?>
-                        <div class="list-group list-group-flush">
-                            <?php foreach ($anotacoesAtivas as $a): ?>
-                            <?php
-                            $badgeStatus = match ($a->status) {
-                                'em_andamento' => 'bg-info text-dark',
-                                'realizada' => 'bg-success',
-                                default => 'bg-warning text-dark',
-                            };
-                            ?>
-                            <div class="list-group-item px-0">
-                                <div class="d-flex justify-content-between align-items-start gap-2">
-                                    <div class="flex-grow-1">
-                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                            <span class="badge <?= $badgeStatus ?> text-capitalize"><?= htmlspecialchars(str_replace('_', ' ', $a->status), ENT_QUOTES, 'UTF-8') ?></span>
-                                            <strong><?= htmlspecialchars($a->titulo, ENT_QUOTES, 'UTF-8') ?></strong>
-                                        </div>
-                                        <?php if ($a->texto): ?>
-                                        <p class="mb-1 small"><?= nl2br(htmlspecialchars($a->texto, ENT_QUOTES, 'UTF-8')) ?></p>
-                                        <?php endif; ?>
-                                        <small class="text-muted">
-                                            <i class="fas fa-clock me-1"></i><?= date('d/m/Y H:i', strtotime($a->updated_at)) ?>
-                                        </small>
-                                    </div>
-                                    <div class="d-flex flex-column gap-1 flex-shrink-0 align-items-end">
-                                        <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-anotacao-status novalidate>
-                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                            <input type="hidden" name="acao" value="anotacao_mudar_status">
-                                            <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
-                                            <select class="form-select form-select-sm anotacao-status-select" name="status" aria-label="Alterar status">
-                                                <?php foreach ($anotacoesStatusLabels as $status): ?>
-                                                <option value="<?= $status ?>" <?= $a->status === $status ? 'selected' : '' ?>><?= ucfirst(str_replace('_', ' ', $status)) ?></option>
-                                                <?php endforeach; ?>
-                                            </select>
-                                        </form>
-                                        <div class="d-flex gap-1">
-                                            <button type="button" class="btn btn-sm btn-outline-primary" title="Editar"
-                                                    data-anotacao-editar
-                                                    data-id="<?= (int)$a->id ?>"
-                                                    data-titulo="<?= htmlspecialchars($a->titulo, ENT_QUOTES, 'UTF-8') ?>"
-                                                    data-texto="<?= htmlspecialchars($a->texto ?? '', ENT_QUOTES, 'UTF-8') ?>">
-                                                <i class="fas fa-edit"></i>
-                                            </button>
-                                            <form method="post" action="?page=action_relatorio_diario" class="d-inline" novalidate>
-                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                <input type="hidden" name="acao" value="anotacao_arquivar">
-                                                <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
-                                                <input type="hidden" name="arquivar" value="1">
-                                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="Arquivar">
-                                                    <i class="fas fa-archive"></i>
-                                                </button>
-                                            </form>
-                                            <form method="post" action="?page=action_relatorio_diario" class="d-inline" data-confirm="Excluir esta anotação?" novalidate>
-                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(getCsrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                                <input type="hidden" name="acao" value="anotacao_excluir">
-                                                <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Excluir">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($anotacoesVisiveis as $a): ?>
+                        <?= $renderAnotacaoItem($a) ?>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php if (!empty($anotacoesOcultas)): ?>
+                    <button type="button" id="btnMinhasAnotacoes" class="btn btn-link btn-sm w-100 text-decoration-none py-2 anotacoes-toggle recolhivel-toggle border-top"
+                            data-bs-toggle="collapse" data-bs-target="#minhasAnotacoesAnteriores"
+                            aria-expanded="false" aria-controls="minhasAnotacoesAnteriores"
+                            data-texto-recolhido="Ver <?= count($anotacoesOcultas) ?> anotação(ões) anterior(es)"
+                            data-texto-expandido="Ocultar anotações anteriores">
+                        <i class="fas fa-chevron-down me-1 anotacoes-toggle-icon recolhivel-toggle-icon" aria-hidden="true"></i><span class="anotacoes-toggle-texto recolhivel-toggle-texto">Ver <?= count($anotacoesOcultas) ?> anotação(ões) anterior(es)</span>
+                    </button>
+                    <div class="collapse" id="minhasAnotacoesAnteriores">
+                        <div class="list-group list-group-flush border-top">
+                            <?php foreach ($anotacoesOcultas as $a): ?>
+                            <?= $renderAnotacaoItem($a) ?>
                             <?php endforeach; ?>
                         </div>
-                        <?php endif; ?>
+                    </div>
+                    <?php endif; ?>
                     <?php endif; ?>
 
                     <!-- Form editar anotação (preenchido via JS) -->
