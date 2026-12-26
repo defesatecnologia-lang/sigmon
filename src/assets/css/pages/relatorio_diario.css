@@ -22,3 +22,11 @@
 .relatorio-diario-page .historico-toggle.historico-expandido .historico-toggle-icon {
     transform: rotate(180deg);
 }
+
+.relatorio-diario-page .recolhivel-toggle .recolhivel-toggle-icon {
+    transition: transform 0.2s ease;
+}
+
+.relatorio-diario-page .recolhivel-toggle.recolhivel-expandido .recolhivel-toggle-icon {
+    transform: rotate(180deg);
+}

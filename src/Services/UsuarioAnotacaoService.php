@@ -24,6 +24,9 @@ class UsuarioAnotacaoService
         'realizada',
     ];
 
+    /** Anotações exibidas sem precisar expandir a lista (mesma regra do histórico de turnos). */
+    public const VISIVEIS = 3;
+
     private $db;
 
     public function __construct($db = null)
