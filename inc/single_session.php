@@ -169,7 +169,13 @@ function invalidateUniqueSession(database $db, int $usuarioId, ?string $token = 
     );
 }
 
-function isUniqueSessionValid(database $db, int $usuarioId, ?string $token): bool
+/**
+ * @return bool|null true=valida, false=invalida definitivamente
+ *                   (hash/UA divergente ou nenhuma sessao ativa),
+ *                   null=inconclusivo (falha de consulta ao banco) —
+ *                   o chamador deve manter a sessao em vez de deslogar.
+ */
+function isUniqueSessionValid(database $db, int $usuarioId, ?string $token): ?bool
 {
     if (!$token) {
         return false;
@@ -194,7 +200,14 @@ function isUniqueSessionValid(database $db, int $usuarioId, ?string $token): boo
         [':usuario_id' => $usuarioId]
     );
 
-    if (($result['status'] ?? '') !== 'success' || empty($result['data'])) {
+    if (($result['status'] ?? '') !== 'success') {
+        // Falha de consulta nao e prova de invalidade: nao cacheia
+        // negativo (amplificaria um erro transitorio por 5s no worker)
+        // e devolve inconclusivo para o chamador manter a sessao.
+        return null;
+    }
+
+    if (empty($result['data'])) {
         if (function_exists('apcu_store')) {
             apcu_store($cacheKey, false, 5);
         }

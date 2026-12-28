@@ -116,8 +116,18 @@ function enforceUniqueSession(bool $isApi = false): void
         $db = getRequestDatabase();
         $valid = isUniqueSessionValid($db, $usuarioId, $sessionToken);
     } catch (Throwable $e) {
-        logWarning('Erro ao validar sessao unica (fallback: rejeitando sessao)', ['error' => $e->getMessage()], 'session');
-        $valid = false;
+        // Erro transitorio de infraestrutura (ex.: timeout/conexao do
+        // banco durante a navegacao) nao pode deslogar o usuario:
+        // database::query lanca excecao nessas falhas, nao devolve
+        // "invalido". Mantem a sessao e deixa a proxima requisicao
+        // (com o banco recuperado) validar normalmente.
+        logWarning('Erro ao validar sessao unica (fallback: mantendo sessao)', ['error' => $e->getMessage()], 'session');
+        return;
+    }
+
+    if ($valid === null) {
+        logWarning('Validacao de sessao unica inconclusiva (fallback: mantendo sessao)', ['usuario_id' => $usuarioId], 'session');
+        return;
     }
 
     if ($valid) {

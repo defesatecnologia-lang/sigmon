@@ -23,8 +23,12 @@ try {
              LIMIT 1",
             [':uid' => $usuarioId, ':hash' => hashSessionToken($sessionToken)]
         );
-        $isActive = $sessionCheck['status'] === 'success'
-            && !empty($sessionCheck['data'])
+        if (($sessionCheck['status'] ?? '') !== 'success') {
+            // Falha de consulta nao destroi a sessao: 500 para o cliente
+            // ignorar o tick (o proximo, em 30s, confirma normalmente).
+            ApiResponse::internalError('Erro ao verificar sessão.');
+        }
+        $isActive = !empty($sessionCheck['data'])
             && !empty($sessionCheck['data'][0]->active);
         if (!$isActive) {
             clearLocalSessionState();

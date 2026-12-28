@@ -70,9 +70,10 @@ $anotacoesAtivas = [];
 $anotacoesArquivadas = [];
 try {
     $anotacoesAtivas = $anotacaoService->listar($usuarioId, false);
-    if ($mostrarArquivadas) {
-        $anotacoesArquivadas = $anotacaoService->listar($usuarioId, true);
-    }
+    // Sempre busca as arquivadas (não só na vista arquivadas): a
+    // quantidade exibida no botão é a única pista de que há notas
+    // arquivadas recuperáveis.
+    $anotacoesArquivadas = $anotacaoService->listar($usuarioId, true);
 } catch (Throwable $e) {
     logError('[relatorio_diario] falha ao carregar anotações: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
 }
@@ -640,8 +641,9 @@ vite_page_js('relatorio-diario');
                     <div class="d-flex align-items-center gap-2">
                         <span class="badge bg-secondary text-uppercase small">Privado</span>
                         <a href="?page=relatorio_diario<?= !$mostrarArquivadas ? '&anotacoes=arquivadas' : '' ?>"
-                           class="btn btn-sm btn-outline-secondary">
-                            <i class="fas fa-archive me-1"></i><?= $mostrarArquivadas ? 'Ativas' : 'Arquivadas' ?>
+                           class="btn btn-sm btn-outline-secondary"
+                           title="<?= $mostrarArquivadas ? 'Ver anotações ativas' : 'Ver anotações arquivadas (recuperáveis)' ?>">
+                            <i class="fas <?= $mostrarArquivadas ? 'fa-list' : 'fa-archive' ?> me-1"></i><?= $mostrarArquivadas ? 'Ativas (' . count($anotacoesAtivas) . ')' : 'Arquivadas (' . count($anotacoesArquivadas) . ')' ?>
                         </a>
                     </div>
                 </div>
@@ -757,6 +759,7 @@ vite_page_js('relatorio-diario');
                                             <input type="hidden" name="acao" value="anotacao_arquivar">
                                             <input type="hidden" name="anotacao_id" value="<?= (int)$a->id ?>">
                                             <input type="hidden" name="arquivar" value="1">
+                                            <input type="hidden" name="anotacoes" value="arquivadas">
                                             <button type="submit" class="btn btn-sm btn-outline-secondary" title="Arquivar">
                                                 <i class="fas fa-archive"></i>
                                             </button>
